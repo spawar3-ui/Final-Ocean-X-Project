@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.UI;
 
 /// <summary>
 /// Put this on a cube with a Box Collider (Is Trigger = ON) at the start of level 4.
@@ -11,6 +12,9 @@ using UnityEngine.Events;
 ///                  just under the water surface.
 /// Player controls are switched off during the sequence.
 /// Hook up "On Surfaced" to fade the screen, load a scene, show text, etc.
+///
+/// NEW: while floating up, eyelids (black bars from top and bottom) close, open slowly,
+/// close again, open a little, then close for the last time and stay fully black.
 /// </summary>
 [RequireComponent(typeof(Collider))]
 public class LevelFourAscent : MonoBehaviour
@@ -53,10 +57,40 @@ public class LevelFourAscent : MonoBehaviour
     [Tooltip("How far BELOW the surface the camera stops. Keep it positive so the camera stays underwater.")]
     public float stopBelowSurface = 0.4f;
 
+    [Header("Death Blinks (eyelids)")]
+    [Tooltip("Turn the eyelid blink / blackout effect on or off.")]
+    public bool useDeathBlinks = true;
+    [Tooltip("Seconds after the float-up starts before the first eye closes.")]
+    public float blinkStartDelay = 1.0f;
+    [Tooltip("Blink 1: how long the eyes take to shut.")]
+    public float firstCloseTime = 0.9f;
+    [Tooltip("Blink 1: how long the eyes stay shut (black).")]
+    public float firstHoldClosed = 0.6f;
+    [Tooltip("How long the eyes take to open slowly.")]
+    public float slowOpenTime = 2.5f;
+    [Tooltip("How long they stay open before closing again.")]
+    public float openHold = 0.8f;
+    [Tooltip("Blink 2: how long the eyes take to shut.")]
+    public float secondCloseTime = 0.6f;
+    [Tooltip("Blink 2: how long the eyes stay shut.")]
+    public float secondHoldClosed = 0.7f;
+    [Tooltip("The eyes open again but only partway (0 = shut, 1 = fully open). Weaker = dying.")]
+    [Range(0f, 1f)] public float lastOpenAmount = 0.45f;
+    public float lastOpenTime = 2f;
+    public float lastOpenHold = 0.6f;
+    [Tooltip("The final shut. After this the screen stays completely black.")]
+    public float finalCloseTime = 2.2f;
+    [Tooltip("Colour of the eyelids.")]
+    public Color eyelidColor = Color.black;
+    [Tooltip("How blurry/soft the edge of the eyelids is (fraction of screen height). 0 = sharp line.")]
+    [Range(0f, 0.5f)] public float eyelidSoftness = 0.15f;
+
     [Header("After")]
     [Tooltip("Give the player their controls back once they reach the surface.")]
     public bool restoreControlAtEnd = false;
     public UnityEvent onSurfaced;
+    [Tooltip("Invoked when the final shut finishes and the screen is fully black.")]
+    public UnityEvent onBlackout;
 
     bool started;
     bool running;
@@ -64,6 +98,11 @@ public class LevelFourAscent : MonoBehaviour
     // used to keep the potentiometer light alive while the controller is off
     OceanLightController lightController;
     ArduinoSerial arduino;
+
+    // eyelid overlay (built at runtime, no setup needed)
+    RectTransform topLid;
+    RectTransform bottomLid;
+    GameObject overlayRoot;
 
     void Reset()
     {
@@ -168,6 +207,10 @@ public class LevelFourAscent : MonoBehaviour
             cam.localRotation = Quaternion.Euler(lookUpAngle, 0f, 0f);
 
         // ---------- 3. FLOAT UP ----------
+        // the eyelid blinks run alongside the rise
+        if (useDeathBlinks)
+            StartCoroutine(DeathBlinks());
+
         float surfaceY = waterSurface != null ? waterSurface.position.y : fallbackWaterY;
         float targetY = surfaceY - Mathf.Abs(stopBelowSurface);
         float riseSpeed = startRiseSpeed;
@@ -202,6 +245,125 @@ public class LevelFourAscent : MonoBehaviour
             if (cc != null) cc.enabled = true;
             player.enabled = true;
         }
+    }
+
+    // ---------- DEATH BLINKS ----------
+    // 0 = eyes fully open, 1 = eyes fully shut.
+    IEnumerator DeathBlinks()
+    {
+        BuildEyelids();
+        SetClosure(0f);
+
+        yield return new WaitForSeconds(blinkStartDelay);
+
+        // shut
+        yield return MoveLids(0f, 1f, firstCloseTime);
+        yield return new WaitForSeconds(firstHoldClosed);
+
+        // open slowly
+        yield return MoveLids(1f, 0f, slowOpenTime);
+        yield return new WaitForSeconds(openHold);
+
+        // shut again
+        yield return MoveLids(0f, 1f, secondCloseTime);
+        yield return new WaitForSeconds(secondHoldClosed);
+
+        // open a little, weaker this time
+        float openClosure = 1f - lastOpenAmount;
+        yield return MoveLids(1f, openClosure, lastOpenTime);
+        yield return new WaitForSeconds(lastOpenHold);
+
+        // final shut, stays black
+        yield return MoveLids(openClosure, 1f, finalCloseTime);
+        SetClosure(1f);
+        onBlackout?.Invoke();
+    }
+
+    IEnumerator MoveLids(float from, float to, float duration)
+    {
+        float t = 0f;
+        while (t < duration)
+        {
+            float k = Mathf.SmoothStep(0f, 1f, t / duration);
+            SetClosure(Mathf.Lerp(from, to, k));
+            t += Time.deltaTime;
+            yield return null;
+        }
+        SetClosure(to);
+    }
+
+    void SetClosure(float c)
+    {
+        if (topLid == null || bottomLid == null) return;
+        // Each lid is one fixed-size sprite: solid black with a soft (feathered) edge on its inner side.
+        // It slides in from off-screen; at c = 1 the solid parts meet exactly in the middle.
+        c = Mathf.Clamp01(c);
+        float h = 0.5f + eyelidSoftness;       // lid height as a fraction of the screen
+        float travel = c * h;
+
+        topLid.anchorMin = new Vector2(0f, 1f - travel);
+        topLid.anchorMax = new Vector2(1f, 1f - travel + h);
+        bottomLid.anchorMin = new Vector2(0f, travel - h);
+        bottomLid.anchorMax = new Vector2(1f, travel);
+        topLid.offsetMin = topLid.offsetMax = Vector2.zero;
+        bottomLid.offsetMin = bottomLid.offsetMax = Vector2.zero;
+    }
+
+    void BuildEyelids()
+    {
+        if (overlayRoot != null) return;
+
+        overlayRoot = new GameObject("DeathBlinkOverlay");
+        Canvas canvas = overlayRoot.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 999; // above everything else
+        overlayRoot.AddComponent<CanvasScaler>();
+
+        topLid = CreateLid("TopLid", overlayRoot.transform, true);
+        bottomLid = CreateLid("BottomLid", overlayRoot.transform, false);
+    }
+
+    RectTransform CreateLid(string lidName, Transform parent, bool isTop)
+    {
+        GameObject go = new GameObject(lidName);
+        go.transform.SetParent(parent, false);
+        Image img = go.AddComponent<Image>();
+        img.sprite = MakeSoftEdgeSprite(isTop);
+        img.type = Image.Type.Simple;
+        img.color = eyelidColor;
+        img.raycastTarget = false;
+        return go.GetComponent<RectTransform>();
+    }
+
+    // 1-pixel-wide vertical gradient: solid on the outer side, fading to transparent at the inner edge.
+    Sprite MakeSoftEdgeSprite(bool isTop)
+    {
+        const int height = 256;
+        float h = 0.5f + eyelidSoftness;
+        float featherFraction = eyelidSoftness / h;   // portion of the lid that is the soft edge
+
+        Texture2D tex = new Texture2D(1, height, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+
+        for (int y = 0; y < height; y++)
+        {
+            // d = 0 at the inner (soft) edge, 1 at the outer edge
+            float d = isTop ? y / (height - 1f) : 1f - y / (height - 1f);
+            float a = featherFraction <= 0.0001f ? 1f : Mathf.SmoothStep(0f, 1f, d / featherFraction);
+            tex.SetPixel(0, y, new Color(1f, 1f, 1f, a));
+        }
+        tex.Apply();
+
+        return Sprite.Create(tex, new Rect(0, 0, 1, height), new Vector2(0.5f, 0.5f), 100f);
+    }
+
+    /// <summary>Removes the black overlay (e.g. when restarting the level).</summary>
+    public void ClearBlackout()
+    {
+        if (overlayRoot != null) Destroy(overlayRoot);
+        overlayRoot = null;
+        topLid = bottomLid = null;
     }
 
     // The player's controller normally sets the light from the potentiometer. It is switched off

@@ -8089,6 +8089,10 @@ PrefabInstance:
       value: FirstPersonController
       objectReference: {fileID: 0}
     - target: {fileID: 9156347144040445547, guid: c82236c16aae9d34fbd437f8dea6e2c9, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9156347144040445547, guid: c82236c16aae9d34fbd437f8dea6e2c9, type: 3}
       propertyPath: m_TagString
       value: Player
       objectReference: {fileID: 0}
@@ -11089,7 +11093,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4244749092398903874, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5361315475994768245, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
       propertyPath: m_LightUnit
@@ -11097,7 +11101,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -5.1002827
+      value: -4.721
       objectReference: {fileID: 0}
     - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
       propertyPath: m_LocalPosition.y
@@ -11105,7 +11109,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -7.504985
+      value: -7.279
       objectReference: {fileID: 0}
     - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
       propertyPath: m_LocalRotation.w

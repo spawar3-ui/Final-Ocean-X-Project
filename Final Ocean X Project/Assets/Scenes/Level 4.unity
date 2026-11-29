@@ -7351,8 +7351,25 @@ MonoBehaviour:
   swayAmount: 0.77
   swaySpeed: 0.8
   stopBelowSurface: -0.5
+  useDeathBlinks: 1
+  blinkStartDelay: 1
+  firstCloseTime: 0.9
+  firstHoldClosed: 0.6
+  slowOpenTime: 2.5
+  openHold: 0.8
+  secondCloseTime: 0.6
+  secondHoldClosed: 0.7
+  lastOpenAmount: 0.45
+  lastOpenTime: 2
+  lastOpenHold: 0.6
+  finalCloseTime: 2.2
+  eyelidColor: {r: 0, g: 0, b: 0, a: 1}
+  eyelidSoftness: 0.321
   restoreControlAtEnd: 0
   onSurfaced:
+    m_PersistentCalls:
+      m_Calls: []
+  onBlackout:
     m_PersistentCalls:
       m_Calls: []
 --- !u!65 &1764061923
