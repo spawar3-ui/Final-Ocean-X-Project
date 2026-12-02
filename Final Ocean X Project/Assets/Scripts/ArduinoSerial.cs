@@ -27,6 +27,14 @@ public class ArduinoSerial : MonoBehaviour
     public string portName = "/dev/cu.usbserial-0001";
     public int baudRate = 115200;
 
+    [Header("One Connection For The Whole Game")]
+    [Tooltip("Keep this connection open when the level changes. The next level's ArduinoSerial then removes itself, so the cable is never opened twice.")]
+    public bool keepAcrossScenes = true;
+
+    [Header("Reconnecting")]
+    [Tooltip("If the port can't be opened (e.g. the previous level still has it during a scene change), try again this often (seconds).")]
+    public float retryInterval = 1f;
+
     [Header("Debug")]
     [Tooltip("Logs every line from the ESP32.")]
     public bool logRawLines = false;
@@ -54,9 +62,61 @@ public class ArduinoSerial : MonoBehaviour
     volatile bool running;
     readonly ConcurrentQueue<string> lines = new ConcurrentQueue<string>();
     int eatFrame = -1;
+    float nextRetryTime;
+    int failedAttempts;
+    float nextRebindTime;
+    bool isDuplicate;
+
+    /// <summary>The one ArduinoSerial that owns the port.</summary>
+    static ArduinoSerial active;
+    /// <summary>The controller connection in use (survives level changes).</summary>
+    public static ArduinoSerial Active => active;
+
+    void Awake()
+    {
+        if (active != null && active != this)
+        {
+            // Another level already has the controller connected: use that one, remove this copy.
+            isDuplicate = true;
+            active.PointPlayerHere();
+            Destroy(this);
+            return;
+        }
+
+        active = this;
+        if (keepAcrossScenes)
+        {
+            transform.SetParent(null);       // only root objects can be kept between scenes
+            DontDestroyOnLoad(gameObject);
+        }
+    }
+
+    void OnDestroy()
+    {
+        if (active == this) active = null;
+    }
 
     void OnEnable()
     {
+        if (isDuplicate) return;
+        failedAttempts = 0;
+        TryOpen();
+    }
+
+    // Runs after every object's Awake, so the player has already looked for a controller.
+    void Start()
+    {
+        if (isDuplicate) return;
+        PointPlayerHere();
+    }
+
+    /// <summary>
+    /// Tries to open the port. During a scene change the new level loads while the old one is still
+    /// running and still holding the port, so this can fail at first; Update() keeps retrying.
+    /// </summary>
+    void TryOpen()
+    {
+        nextRetryTime = Time.unscaledTime + retryInterval;
         try
         {
             port = new SerialPort(portName, baudRate)
@@ -69,9 +129,14 @@ public class ArduinoSerial : MonoBehaviour
         }
         catch (Exception e)
         {
-            Debug.LogError($"[ArduinoSerial] Could not open {portName}: {e.Message}\n" +
-                           "Check the port name (Arduino IDE > Tools > Port), close the Arduino Serial Monitor, " +
-                           "and make sure Api Compatibility Level is .NET Framework.");
+            failedAttempts++;
+            // The first failure is usually just the previous level still holding the port, so stay quiet;
+            // only complain if it keeps failing.
+            if (failedAttempts == 5 || failedAttempts % 30 == 0)
+                Debug.LogError($"[ArduinoSerial] Could not open {portName} after {failedAttempts} tries: {e.Message}\n" +
+                               "Check the port name (Arduino IDE > Tools > Port), close the Arduino Serial Monitor, " +
+                               "and make sure Api Compatibility Level is .NET Framework. Still retrying...");
+            try { port?.Dispose(); } catch { }
             port = null;
             return;
         }
@@ -80,7 +145,22 @@ public class ArduinoSerial : MonoBehaviour
         readThread = new Thread(ReadLoop) { IsBackground = true };
         readThread.Start();
         connected = true;
-        Debug.Log($"[ArduinoSerial] Opened {portName} at {baudRate} (ESP32 protocol)");
+        Debug.Log($"[ArduinoSerial] Opened {portName} at {baudRate} (ESP32 protocol)" +
+                  (failedAttempts > 0 ? $" after {failedAttempts} retries" : ""));
+        failedAttempts = 0;
+        PointPlayerHere();
+    }
+
+    /// <summary>
+    /// Makes sure the player uses THIS controller. During a scene change the player can grab the
+    /// old level's ArduinoSerial, which is destroyed a moment later, leaving the joystick dead.
+    /// </summary>
+    void PointPlayerHere()
+    {
+        foreach (FirstPersonController fpc in FindObjectsByType<FirstPersonController>(FindObjectsSortMode.None))
+            if (fpc.arduino != this) fpc.arduino = this;
+        foreach (PlayerEat eat in FindObjectsByType<PlayerEat>(FindObjectsSortMode.None))
+            if (eat.arduino != this) eat.arduino = this;
     }
 
     void ReadLoop()
@@ -93,6 +173,10 @@ public class ArduinoSerial : MonoBehaviour
                 if (line.Length > 0) lines.Enqueue(line);
             }
             catch (TimeoutException) { }
+            catch (System.IO.IOException e) when (e.Message.Contains("temporarily unavailable"))
+            {
+                Thread.Sleep(10); // nothing to read right now; not a real error
+            }
             catch (Exception e)
             {
                 if (running) Debug.LogWarning($"[ArduinoSerial] Read error: {e.Message}");
@@ -111,11 +195,18 @@ public class ArduinoSerial : MonoBehaviour
         }
 
         if (connected && (port == null || !port.IsOpen))
+            Close(); // lost the connection: clean up so the retry below can reopen it
+
+        // Every half second, make sure the player (e.g. in a newly loaded level) uses this controller.
+        if (Time.unscaledTime >= nextRebindTime)
         {
-            connected = false;
-            joystick1 = Vector2.zero;
-            joystick2 = Vector2.zero;
+            nextRebindTime = Time.unscaledTime + 0.5f;
+            PointPlayerHere();
         }
+
+        // Not connected (port was busy, or the cable was unplugged): keep trying.
+        if (!connected && port == null && Time.unscaledTime >= nextRetryTime)
+            TryOpen();
     }
 
     void Handle(string line)

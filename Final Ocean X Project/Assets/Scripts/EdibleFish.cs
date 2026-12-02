@@ -15,6 +15,12 @@ public class EdibleFish : MonoBehaviour
     // The anglerfish's light. PlayerEat sets this automatically.
     public static Transform Lure;
 
+    // Off by default (every fish in range comes to the light, as before).
+    // FishFeedingRounds (Level 1) turns it on: then only fish it has "called" come.
+    public static bool RequireCalling = false;
+
+    [HideInInspector] public bool called; // set by FishFeedingRounds
+
     [Header("Wander")]
     public bool wander = true;
     public float speed = 1.5f;
@@ -99,7 +105,9 @@ public class EdibleFish : MonoBehaviour
         if (attractedToLure && Lure != null)
         {
             float distToLure = Vector3.Distance(transform.position, Lure.position);
-            if (distToLure <= attractRange)
+            // Normally: any fish in range comes. With calling on: only called fish come (from any distance).
+            bool comes = RequireCalling ? called : distToLure <= attractRange;
+            if (comes)
             {
                 MoveTowardLure(distToLure);
                 movedToLure = true;

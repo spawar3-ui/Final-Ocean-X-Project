@@ -85,6 +85,8 @@ public class MaleAnglerfishAttraction : MonoBehaviour
     [Range(0f, 1f)] public float offBelow = 0.3f;
     [Tooltip("If the player pauses longer than this between blinks, their count starts over.")]
     public float maxGapBetweenBlinks = 4f;
+    [Tooltip("If the player hasn't replied after this many seconds, he blinks his pattern again (when he's on screen). 0 = never repeat.")]
+    public float repeatAfter = 7f;
 
     [Header("Look")]
     [Tooltip("Glow material for his lure. Leave empty to use MaleLure_Glow.")]
@@ -219,6 +221,7 @@ public class MaleAnglerfishAttraction : MonoBehaviour
     void Update()
     {
         float dt = Time.deltaTime;
+        if (arduino == null) arduino = ArduinoSerial.Active; // the controller may come from the previous level
         playerLight = ReadPlayerLight(dt);
         if (phase == Phase.Idle || male == null || cam == null) return;
 
@@ -434,6 +437,16 @@ public class MaleAnglerfishAttraction : MonoBehaviour
     /// <summary>Counts the player's blinks: light goes above "On Above", then back below "Off Below".</summary>
     void ListenForReply()
     {
+        // No reply for a while: show the pattern again (only once the player can see him).
+        // Each blink the player makes resets this wait, so he never interrupts a reply in progress.
+        if (repeatAfter > 0f && Time.time - lastBlinkTime > repeatAfter && OnScreen())
+        {
+            playerBlinks = 0;
+            blinkClock = 0f;
+            SetPhase(Phase.Blinking);
+            return;
+        }
+
         // Paused too long between blinks: start counting again.
         if (playerBlinks > 0 && Time.time - lastBlinkTime > maxGapBetweenBlinks)
             playerBlinks = 0;

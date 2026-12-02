@@ -52,6 +52,14 @@ public class OceanLightController : MonoBehaviour
     private OceanPickup[] allPickups;
     private Material orbMaterial;
 
+    // Read-only progress, used by LightFromBacteria (Level 1) to grow the light as bacteria are collected.
+    /// <summary>How many bacteria were in the level at the start.</summary>
+    public int BacteriaTotal { get; private set; }
+    /// <summary>How many bacteria have been fully collected.</summary>
+    public int BacteriaCollected => bacteriaCollected;
+    /// <summary>Bacteria soaked up so far, including part-way through a cloud (e.g. 2.5).</summary>
+    public float BacteriaAbsorbed { get; private set; }
+
     void Start()
     {
         // No cursor on screen: hide it and keep it in the game window.
@@ -74,6 +82,8 @@ public class OceanLightController : MonoBehaviour
             if (p.kind == OceanPickup.Kind.Bacteria) bacteriaLeft++;
             else coralLeft++;
         }
+
+        BacteriaTotal = bacteriaLeft;
 
         // Coral only appears once the bacteria are gone.
         SetCoralVisible(bacteriaLeft <= 0);
@@ -145,6 +155,7 @@ public class OceanLightController : MonoBehaviour
     // Called by SpeckAbsorber as specks are soaked up: adds a share (0-1) of one bacteria's light.
     public void AbsorbBacteria(float share)
     {
+        BacteriaAbsorbed += share;
         targetIntensity = Mathf.Min(targetIntensity + bacteriaStep * share, maxIntensity);
     }
 

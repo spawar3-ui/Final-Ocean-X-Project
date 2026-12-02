@@ -797,6 +797,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dacc42ce6499a4a3b811b409836b26ac, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FirstPersonController
+  cameraTransform: {fileID: 0}
+  arduino: {fileID: 0}
+  lightController: {fileID: 0}
+  swimSpeed: 3
+  riseDiveSpeed: 2.5
+  turnSpeed: 90
+  swimAcceleration: 3
+  brightnessWhenDisconnected: 1
+  knockDamping: 4
+  maxShakeAngle: 6
+  shakeFrequency: 25
+  shakeDecay: 1.8
+  hitKickAngle: 8
 --- !u!143 &101368656
 CharacterController:
   m_ObjectHideFlags: 0
@@ -851,6 +864,36 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 58a0814bff69b4ae68b7cb33b849d343, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OceanLightController
+  pointLight: {fileID: 0}
+  lightColor:
+    r: 0.3
+    g: 0.9
+    b: 0.9
+    a: 1
+  bacteriaStep: 0.5
+  coralStep: 0.5
+  maxIntensity: 5
+  easeSpeed: 3
+  fadeOutSpeed: 0.6
+  lightOrb: {fileID: 0}
+  orbMinScale: 0.5
+  orbMaxScale: 2
+  bacteriaBaseGlow: 1
+  glowPerIntensity: 2
+  coralColor:
+    r: 1
+    g: 1
+    b: 1
+    a: 1
+  coralGlowPerIntensity: 0.6
+  pickupCheckRadius: 1
+  bacteriaClip: {fileID: 0}
+  coralClip: {fileID: 0}
+  pitchStep: 0.05
+  coralPitch: 0.7
+  tickVolume: 0.25
+  tickInterval: 0.15
+  tickPitch: {x: 1.3, y: 1.7}
 --- !u!1 &118929386
 GameObject:
   m_ObjectHideFlags: 0
@@ -2740,6 +2783,67 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 6e97e0a6506694a0dad16139a8a072f2, type: 3}
+--- !u!1001 &303889399
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 4244749092398903874, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
+      propertyPath: m_Name
+      value: Player
+      objectReference: {fileID: 0}
+    - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -1.89
+      objectReference: {fileID: 0}
+    - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -9.86
+      objectReference: {fileID: 0}
+    - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -7.34
+      objectReference: {fileID: 0}
+    - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6454561373092736652, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
+      propertyPath: arduino
+      value: 
+      objectReference: {fileID: 455976270}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
 --- !u!1 &325088464
 GameObject:
   m_ObjectHideFlags: 0
@@ -2867,16 +2971,6 @@ VisualEffect:
       m_Array: []
     m_Bool:
       m_Array: []
---- !u!1 &336016012 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 4634218758191108999, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
-  m_PrefabInstance: {fileID: 518889173}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &338596173 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
-  m_PrefabInstance: {fileID: 518889173}
-  m_PrefabAsset: {fileID: 0}
 --- !u!4 &353312560 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: cb335059dedf9431583773eb7c025e84, type: 3}
@@ -3482,6 +3576,17 @@ VisualEffect:
       m_Array: []
     m_Bool:
       m_Array: []
+--- !u!114 &455976270 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 228803466493695714, guid: 79bc95c0524f040b493f584ab812ea4c, type: 3}
+  m_PrefabInstance: {fileID: 1743189646}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af2f25e26fd8546f6b076b13039855ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ArduinoSerial
 --- !u!1001 &465820748
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3605,7 +3710,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &482226495
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3620,6 +3725,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ArduinoSerial
   portName: /dev/cu.usbserial-0001
   baudRate: 115200
+  keepAcrossScenes: 1
+  retryInterval: 1
   logRawLines: 0
   connected: 0
   joystick1: {x: 0, y: 0}
@@ -4492,83 +4599,6 @@ MonoBehaviour:
   sphere: {fileID: 1260495713}
   spawnPoint: {fileID: 0}
   triggerOnce: 0
---- !u!1001 &518889173
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 4244749092398903874, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
-      propertyPath: m_Name
-      value: Player
-      objectReference: {fileID: 0}
-    - target: {fileID: 4244749092398903874, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
-      propertyPath: m_IsActive
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -2.04
-      objectReference: {fileID: 0}
-    - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -9.53
-      objectReference: {fileID: 0}
-    - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -6.64
-      objectReference: {fileID: 0}
-    - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents:
-    - {fileID: 3667635720560264607, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 4634218758191108999, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 518889175}
-  m_SourcePrefab: {fileID: 100100000, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
---- !u!114 &518889175
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 336016012}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fdad51e86a1804d5c9c1c64b3a82ff5b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CameraShake
 --- !u!1001 &547192014
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -11075,8 +11105,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 46ad53bcfc4a548c9bad7f941d063fcc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SphereChaser
-  player: {fileID: 338596173}
-  cameraShake: {fileID: 518889175}
+  player: {fileID: 0}
+  cameraShake: {fileID: 0}
   bloodScreen: {fileID: 757185505}
   hardHitSound: {fileID: 8300000, guid: fa36d16c0597c42c5be9bd44b3019414, type: 3}
   hardHitVolume: 1
@@ -12460,13 +12490,14 @@ GameObject:
   m_Component:
   - component: {fileID: 1429307413}
   - component: {fileID: 1429307412}
+  - component: {fileID: 1429307414}
   m_Layer: 0
   m_Name: Shark Spiral
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &1429307412
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12512,6 +12543,52 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1619139270}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1429307414
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1429307411}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2afe00b26a18d49369afcd0c2dddaab0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SharkStealth
+  sharkSpiral: {fileID: 1429307412}
+  zoneCentre: {fileID: 0}
+  dangerRadius: 15
+  safeSpeed: 0
+  averageOver: 3
+  secondsToFill: 3
+  calmRate: 0.25
+  hitsToDie: 3
+  lungeSpeed: 14
+  hitDistance: 2.5
+  knockForce: 8
+  knockUp: 1.5
+  shake: 0.6
+  finalKnockForce: 14
+  finalShake: 1
+  warningAfterHit: 0.4
+  sharksReact: 1
+  slowDownTo: 0.35
+  maxLookAtPlayer: 0.8
+  driftCloser: 4
+  bloodOverlay: {fileID: 757185504}
+  deathDelay: 1.8
+  fadeTime: 1.2
+  vignetteColor: {r: 0.85, g: 0.05, b: 0.05, a: 1}
+  maxVignette: 0.85
+  pulseSpeed: {x: 0.8, y: 2.5}
+  hitSound: {fileID: 0}
+  deathSound: {fileID: 0}
+  volume: 0.9
+  inDangerZone: 0
+  playerSpeed: 0
+  averageSpeed: 0
+  warning: 0
+  hits: 0
 --- !u!4 &1438647549 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: cb335059dedf9431583773eb7c025e84, type: 3}
@@ -14134,6 +14211,63 @@ VisualEffect:
       m_Array: []
     m_Bool:
       m_Array: []
+--- !u!1001 &1743189646
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 777650925386089736, guid: 79bc95c0524f040b493f584ab812ea4c, type: 3}
+      propertyPath: m_Name
+      value: Arduino Serial (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 6640885895036786928, guid: 79bc95c0524f040b493f584ab812ea4c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -19.30112
+      objectReference: {fileID: 0}
+    - target: {fileID: 6640885895036786928, guid: 79bc95c0524f040b493f584ab812ea4c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -12.34689
+      objectReference: {fileID: 0}
+    - target: {fileID: 6640885895036786928, guid: 79bc95c0524f040b493f584ab812ea4c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -14.53313
+      objectReference: {fileID: 0}
+    - target: {fileID: 6640885895036786928, guid: 79bc95c0524f040b493f584ab812ea4c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6640885895036786928, guid: 79bc95c0524f040b493f584ab812ea4c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6640885895036786928, guid: 79bc95c0524f040b493f584ab812ea4c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6640885895036786928, guid: 79bc95c0524f040b493f584ab812ea4c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6640885895036786928, guid: 79bc95c0524f040b493f584ab812ea4c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6640885895036786928, guid: 79bc95c0524f040b493f584ab812ea4c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6640885895036786928, guid: 79bc95c0524f040b493f584ab812ea4c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 79bc95c0524f040b493f584ab812ea4c, type: 3}
 --- !u!1 &1747784105
 GameObject:
   m_ObjectHideFlags: 0
@@ -14524,6 +14658,10 @@ PrefabInstance:
     - target: {fileID: 777650925386089736, guid: 79bc95c0524f040b493f584ab812ea4c, type: 3}
       propertyPath: m_Name
       value: Arduino Serial
+      objectReference: {fileID: 0}
+    - target: {fileID: 777650925386089736, guid: 79bc95c0524f040b493f584ab812ea4c, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6640885895036786928, guid: 79bc95c0524f040b493f584ab812ea4c, type: 3}
       propertyPath: m_LocalPosition.x
@@ -19078,7 +19216,6 @@ SceneRoots:
   - {fileID: 518395564}
   - {fileID: 184892470}
   - {fileID: 1139938377}
-  - {fileID: 518889173}
   - {fileID: 1795674365}
   - {fileID: 1366210480}
   - {fileID: 505147890}
@@ -19087,3 +19224,5 @@ SceneRoots:
   - {fileID: 1140458511}
   - {fileID: 1260495717}
   - {fileID: 677519085}
+  - {fileID: 1743189646}
+  - {fileID: 303889399}
