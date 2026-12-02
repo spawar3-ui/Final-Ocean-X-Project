@@ -22,7 +22,12 @@ public class FishSpawner : MonoBehaviour
     public float maxScale = 1.2f;
     public Vector3 modelRotationOffset = Vector3.zero;
 
+    [Header("Spacing")]
+    [Tooltip("Fish won't spawn closer together than this, so they don't start inside each other.")]
+    public float minSpawnSpacing = 1f;
+
     Transform container;
+    readonly System.Collections.Generic.List<Vector3> spawnedPositions = new System.Collections.Generic.List<Vector3>();
 
     void Start()
     {
@@ -47,10 +52,11 @@ public class FishSpawner : MonoBehaviour
         GameObject prefab = fishPrefabs[Random.Range(0, fishPrefabs.Length)];
         if (prefab == null) return;
 
-        Vector3 pos = transform.position + new Vector3(
-            Random.Range(-areaSize.x, areaSize.x) * 0.5f,
-            Random.Range(-areaSize.y, areaSize.y) * 0.5f,
-            Random.Range(-areaSize.z, areaSize.z) * 0.5f);
+        // Try a few random spots and keep the first one that isn't too close to another fish.
+        Vector3 pos = RandomPointInArea();
+        for (int attempt = 0; attempt < 30 && TooCloseToOthers(pos); attempt++)
+            pos = RandomPointInArea();
+        spawnedPositions.Add(pos);
 
         // random heading only (no random tilt/roll), so fish start upright
         Quaternion rot = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
@@ -64,6 +70,21 @@ public class FishSpawner : MonoBehaviour
         edible.speed = Random.Range(minSpeed, maxSpeed);
         edible.modelRotationOffset = modelRotationOffset;
         edible.SetArea(transform.position, areaSize);
+    }
+
+    Vector3 RandomPointInArea()
+    {
+        return transform.position + new Vector3(
+            Random.Range(-areaSize.x, areaSize.x) * 0.5f,
+            Random.Range(-areaSize.y, areaSize.y) * 0.5f,
+            Random.Range(-areaSize.z, areaSize.z) * 0.5f);
+    }
+
+    bool TooCloseToOthers(Vector3 pos)
+    {
+        foreach (Vector3 other in spawnedPositions)
+            if ((other - pos).sqrMagnitude < minSpawnSpacing * minSpawnSpacing) return true;
+        return false;
     }
 
     void OnDrawGizmosSelected()

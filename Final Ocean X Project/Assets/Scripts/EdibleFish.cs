@@ -34,6 +34,16 @@ public class EdibleFish : MonoBehaviour
     public float bobAmount = 0.15f;
     public float bobSpeed = 1.5f;
 
+    [Header("Personal Space")]
+    [Tooltip("Stops fish from swimming through each other.")]
+    public bool avoidOtherFish = true;
+    [Tooltip("Extra gap kept between two fish, on top of their body size.")]
+    public float extraGap = 0.1f;
+    [Tooltip("How fast a fish slides out of another fish's way.")]
+    public float avoidSpeed = 3f;
+    [Tooltip("Body size used for spacing. Leave at 0 to measure it from the fish model automatically.")]
+    public float bodyRadius = 0f;
+
     [Header("Sound")]
     public AudioClip eatSound;
     [Range(0f, 1f)] public float eatVolume = 1f;
@@ -48,6 +58,22 @@ public class EdibleFish : MonoBehaviour
     float bobOffset;
 
     void OnEnable() { All.Add(this); bobOffset = Random.value * 10f; }
+
+    void Start()
+    {
+        if (bodyRadius <= 0f) bodyRadius = MeasureBodyRadius();
+    }
+
+    /// <summary>Half the longest side of the fish model, so fish never touch.</summary>
+    float MeasureBodyRadius()
+    {
+        Renderer[] renderers = GetComponentsInChildren<Renderer>();
+        if (renderers.Length == 0) return 0.3f;
+
+        Bounds b = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+        return Mathf.Max(b.extents.x, b.extents.y, b.extents.z);
+    }
     void OnDisable() { All.Remove(this); }
 
     /// <summary>Called by the spawner to tell the fish where it may swim.</summary>
@@ -69,17 +95,51 @@ public class EdibleFish : MonoBehaviour
 
     void Update()
     {
+        bool movedToLure = false;
         if (attractedToLure && Lure != null)
         {
             float distToLure = Vector3.Distance(transform.position, Lure.position);
             if (distToLure <= attractRange)
             {
                 MoveTowardLure(distToLure);
-                return;
+                movedToLure = true;
             }
         }
 
-        Wander();
+        if (!movedToLure) Wander();
+
+        if (avoidOtherFish) KeepApart();
+    }
+
+    /// <summary>
+    /// Pushes this fish out of any other fish it overlaps, so they slide around
+    /// each other instead of passing through. Each fish moves half the overlap,
+    /// so together they separate fully.
+    /// </summary>
+    void KeepApart()
+    {
+        Vector3 pos = transform.position;
+        Vector3 push = Vector3.zero;
+
+        foreach (EdibleFish other in All)
+        {
+            if (other == this || other == null) continue;
+
+            float otherRadius = other.bodyRadius > 0f ? other.bodyRadius : 0.3f;
+            float minDist = bodyRadius + otherRadius + extraGap;
+            Vector3 offset = pos - other.transform.position;
+            float dist = offset.magnitude;
+            if (dist >= minDist) continue;
+
+            Vector3 dir = dist > 0.0001f ? offset / dist : Random.onUnitSphere;
+            push += dir * (minDist - dist) * 0.5f;
+        }
+
+        if (push == Vector3.zero) return;
+
+        // Limit how far it slides in one frame so it looks smooth, not jumpy.
+        float maxStep = avoidSpeed * Time.deltaTime;
+        transform.position += Vector3.ClampMagnitude(push, maxStep);
     }
 
     void MoveTowardLure(float distToLure)

@@ -104,7 +104,7 @@ public class OceanLightController : MonoBehaviour
     // which was the actual cause of brightness getting stuck/compressed into a narrow range.
     private void SetLightIntensity(float value)
     {
-        pointLight.lightUnit = UnityEngine.Rendering.LightUnit.Ev100;
+        pointLight.lightUnit = UnityEngine.Rendering.LightUnit.Candela;
         pointLight.intensity = value;
     }
 
