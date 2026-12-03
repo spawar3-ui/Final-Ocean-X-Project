@@ -150,10 +150,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OceanLightController
   pointLight: {fileID: 5361315475994768245}
   lightColor: {r: 0.3, g: 0.9, b: 0.9, a: 1}
-  bacteriaStep: 0.5
-  coralStep: 0.5
+  bacteriaStep: 125000
+  coralStep: 125000
   maxIntensity: 1000000
-  easeSpeed: 3
+  easeSpeed: 600000
   fadeOutSpeed: 0.6
   lightOrb: {fileID: 0}
   orbMinScale: 0.5

@@ -36,8 +36,20 @@ public class OceanPickup : MonoBehaviour
         {
             if (glowParts[i] == null) continue;
             partMaterials[i] = glowParts[i].material;
-            partBaseColors[i] = partMaterials[i].GetColor("_BaseColor");
+            string prop = ColorProperty(partMaterials[i]);
+            partBaseColors[i] = prop != null ? partMaterials[i].GetColor(prop) : Color.white;
         }
+    }
+
+    // HDRP/Lit uses _BaseColor, HDRP/Unlit uses _UnlitColor, older shaders use _Color.
+    // Returns the one this material has (or null), so we never ask for a color it doesn't have.
+    static string ColorProperty(Material m)
+    {
+        if (m == null) return null;
+        if (m.HasProperty("_BaseColor")) return "_BaseColor";
+        if (m.HasProperty("_UnlitColor")) return "_UnlitColor";
+        if (m.HasProperty("_Color")) return "_Color";
+        return null;
     }
 
     // Called by OceanLightController every frame the glow changes.
@@ -48,13 +60,15 @@ public class OceanPickup : MonoBehaviour
             glowLight.color = color;
             glowLight.intensity = intensity * glowScale;
         }
-        if (haloMaterial != null) haloMaterial.SetColor("_BaseColor", color * intensity * haloPerGlow * glowScale);
+        string haloProp = ColorProperty(haloMaterial);
+        if (haloProp != null) haloMaterial.SetColor(haloProp, color * intensity * haloPerGlow * glowScale);
         for (int i = 0; i < partMaterials.Length; i++)
         {
             if (partMaterials[i] == null) continue;
             // the specks themselves keep their brightness; everything else fades with the cloud
             float scale = glowParts[i] is ParticleSystemRenderer ? 1f : glowScale;
-            partMaterials[i].SetColor("_BaseColor", partBaseColors[i] * (1f + intensity * partsPerGlow) * scale);
+            string prop = ColorProperty(partMaterials[i]);
+            if (prop != null) partMaterials[i].SetColor(prop, partBaseColors[i] * (1f + intensity * partsPerGlow) * scale);
         }
     }
 
