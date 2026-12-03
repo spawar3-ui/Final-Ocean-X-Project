@@ -35,6 +35,9 @@ public class PlayerEat : MonoBehaviour
     [Header("Info")]
     public int fishEaten = 0;
 
+    /// <summary>Set by FishFeedingRounds: eat exactly this many on the next click (0 = use Min/Max Fish Per Bite).</summary>
+    public int BiteOverride { get; set; }
+
     /// <summary>How many fish are close enough to eat right now.</summary>
     public int FishInRange => edible.Count;
 
@@ -70,7 +73,7 @@ public class PlayerEat : MonoBehaviour
 
             int low = Mathf.Max(1, Mathf.Min(minFishPerBite, maxFishPerBite));
             int high = Mathf.Max(low, maxFishPerBite);
-            int biteSize = Random.Range(low, high + 1); // +1 because the max is exclusive for ints
+            int biteSize = BiteOverride > 0 ? BiteOverride : Random.Range(low, high + 1); // +1: max is exclusive for ints
 
             // Copy first: eating removes a fish from EdibleFish.All.
             EdibleFish[] bite = edible.GetRange(0, Mathf.Min(biteSize, edible.Count)).ToArray();
@@ -100,6 +103,8 @@ public class PlayerEat : MonoBehaviour
         foreach (EdibleFish fish in EdibleFish.All)
         {
             if (fish == null) continue;
+            // When the light calls the fish (Level 1), only the fish that answered can be eaten.
+            if (EdibleFish.RequireCalling && !fish.called) continue;
             if (Vector3.Distance(fish.transform.position, origin) > eatRange) continue;
 
             if (requireFacing)

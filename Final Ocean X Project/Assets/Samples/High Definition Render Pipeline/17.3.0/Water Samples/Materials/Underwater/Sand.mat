@@ -170,7 +170,7 @@ Material:
     - _DstBlend2: 0
     - _EmissiveColorMode: 1
     - _EmissiveExposureWeight: 1
-    - _EmissiveIntensity: 1956711.5
+    - _EmissiveIntensity: 406872160
     - _EmissiveIntensityUnit: 1
     - _EnableBlendModePreserveSpecularLighting: 1
     - _EnableFogOnTransparent: 1
@@ -195,7 +195,7 @@ Material:
     - _MetallicRemapMax: 0.99999994
     - _MetallicRemapMin: 0
     - _NormalMapSpace: 0
-    - _NormalScale: 8
+    - _NormalScale: 0.56
     - _ObjectSpaceUVMapping: 0
     - _ObjectSpaceUVMappingEmissive: 0
     - _OpaqueCullMode: 2
@@ -263,7 +263,7 @@ Material:
     - _DiffusionProfileAsset: {r: 0, g: 0, b: 0, a: 0}
     - _DoubleSidedConstants: {r: 1, g: 1, b: -1, a: 0}
     - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}
-    - _EmissiveColor: {r: 26910.2, g: 559727.94, b: 871335.75, a: 1956711.5}
+    - _EmissiveColor: {r: 5595618.5, g: 116387980, b: 181182690, a: 406872160}
     - _EmissiveColorLDR: {r: 0.121840514, g: 0.5712869, b: 0.6981132, a: 1}
     - _InvPrimScale: {r: 1, g: 1, b: 0, a: 0}
     - _IridescenceThicknessRemap: {r: 0, g: 1, b: 0, a: 0}

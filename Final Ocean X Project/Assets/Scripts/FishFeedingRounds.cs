@@ -48,6 +48,16 @@ public class FishFeedingRounds : MonoBehaviour
     [Header("Calling")]
     [Tooltip("Fish farther than this from the light can't be called.")]
     public float callRange = 30f;
+    [Tooltip("How fast called fish swim to the player at low light and at full light (m/s). Brighter = they rush in.")]
+    public Vector2 comeSpeed = new Vector2(1.2f, 3.5f);
+    [Tooltip("How far in front of the player the called fish line up (metres).")]
+    public float rowDistance = 1.1f;
+    [Tooltip("Gap between fish in the row (metres).")]
+    public float rowSpacing = 0.7f;
+
+    [Header("Bites")]
+    [Tooltip("Bright group: the first click eats this many, the next click eats the rest.")]
+    public int firstBiteOfBigGroup = 3;
     [Tooltip("Seconds the light has to be off before the coming fish give up.")]
     public float giveUpAfter = 1.5f;
 
@@ -74,6 +84,7 @@ public class FishFeedingRounds : MonoBehaviour
     void Start()
     {
         EdibleFish.RequireCalling = true;
+        EdibleFish.SlotFrame = Camera.main != null ? Camera.main.transform : null;
         player = FindAnyObjectByType<FirstPersonController>();
         eater = FindAnyObjectByType<PlayerEat>();
         if (eater == null) Debug.LogWarning("FishFeedingRounds: no PlayerEat found on the player.", this);
@@ -96,6 +107,8 @@ public class FishFeedingRounds : MonoBehaviour
     void OnDestroy()
     {
         EdibleFish.RequireCalling = false; // back to normal for other levels
+        EdibleFish.SlotFrame = null;
+        if (eater != null) eater.BiteOverride = 0;
     }
 
     void Update()
@@ -104,6 +117,10 @@ public class FishFeedingRounds : MonoBehaviour
         totalEaten = eater != null ? eater.fishEaten : 0;
 
         lightBand = lightLevel >= brightAbove ? "Bright" : lightLevel >= lowAbove ? "Low" : "Dim (no fish)";
+
+        // The fish react to the light: the brighter it is, the faster the called fish rush in.
+        EdibleFish.CallSpeed = Mathf.Lerp(comeSpeed.x, comeSpeed.y, Mathf.InverseLerp(lowAbove, 1f, lightLevel));
+        if (EdibleFish.SlotFrame == null && Camera.main != null) EdibleFish.SlotFrame = Camera.main.transform;
 
         if (group != Group.None) UpdateGroup();
         else TryCallGroup();
@@ -146,6 +163,16 @@ public class FishFeedingRounds : MonoBehaviour
         }
         if (coming.Count == 0) return;
 
+        // Give each fish its own spot in a gentle curved row in front of the player.
+        int n = coming.Count;
+        for (int i = 0; i < n; i++)
+        {
+            float x = (i - (n - 1) * 0.5f) * rowSpacing;
+            float y = (i % 2 == 0 ? -0.12f : 0.12f) - 0.1f;
+            float z = rowDistance + Mathf.Abs(x) * 0.25f; // outer fish slightly further back, like an arc
+            coming[i].hoverOffset = new Vector3(x, y, z);
+        }
+
         group = g;
         groupSize = coming.Count;
         eatenAtGroupStart = totalEaten;
@@ -168,6 +195,13 @@ public class FishFeedingRounds : MonoBehaviour
         }
         else darkTimer = 0f;
 
+        // Bite sizes: big group = 3 first, then the rest; small group = all of them in one bite.
+        if (eater != null)
+        {
+            int left = groupSize - eaten;
+            eater.BiteOverride = group == Group.Bright && eaten == 0 ? Mathf.Min(firstBiteOfBigGroup, left) : Mathf.Max(1, left);
+        }
+
         if (eaten >= RequiredForGroup()) EndGroup(true);
     }
 
@@ -189,6 +223,7 @@ public class FishFeedingRounds : MonoBehaviour
         foreach (EdibleFish f in coming) if (f != null) f.called = false;
         coming.Clear();
         group = Group.None;
+        if (eater != null) eater.BiteOverride = 0;
     }
 
     int CountComing()

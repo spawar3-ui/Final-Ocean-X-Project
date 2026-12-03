@@ -21,6 +21,12 @@ public class EdibleFish : MonoBehaviour
 
     [HideInInspector] public bool called; // set by FishFeedingRounds
 
+    // Set by FishFeedingRounds: called fish swim to their own spot in front of the player
+    // (SlotFrame = the camera, hoverOffset = where in front of it), at CallSpeed.
+    public static Transform SlotFrame;
+    public static float CallSpeed = 2f;
+    [HideInInspector] public Vector3 hoverOffset;
+
     [Header("Wander")]
     public bool wander = true;
     public float speed = 1.5f;
@@ -192,6 +198,8 @@ public class EdibleFish : MonoBehaviour
 
     void MoveTowardLure(float distToLure)
     {
+        if (RequireCalling && called && SlotFrame != null) { SwimToSlot(); return; }
+
         Vector3 toLure = Lure.position - transform.position;
 
         if (distToLure > hoverDistance)
@@ -209,6 +217,36 @@ public class EdibleFish : MonoBehaviour
                 heading = Vector3.Slerp(heading, toLure.normalized, turnSpeed * Time.deltaTime).normalized;
             transform.rotation = Quaternion.LookRotation(heading) * Quaternion.Euler(modelRotationOffset);
 
+            float bob = Mathf.Sin((Time.time + bobOffset) * bobSpeed) * bobAmount;
+            transform.position += Vector3.up * bob * Time.deltaTime;
+        }
+    }
+
+    /// <summary>
+    /// A called fish rushes to its own spot in a row in front of the player (faster when the light is
+    /// brighter), then hovers there facing the light, close enough to be eaten.
+    /// </summary>
+    void SwimToSlot()
+    {
+        Vector3 slot = SlotFrame.TransformPoint(hoverOffset);
+        Vector3 toSlot = slot - transform.position;
+        float dist = toSlot.magnitude;
+
+        if (dist > 0.3f)
+        {
+            // Fast when far, easing in over the last couple of metres.
+            float move = CallSpeed * Mathf.Lerp(0.35f, 1f, Mathf.Clamp01(dist / 2.5f));
+            SwimToward(toSlot, move);
+        }
+        else
+        {
+            // Settle into the spot, facing the light, with a small bob.
+            transform.position = Vector3.MoveTowards(transform.position, slot, CallSpeed * 0.3f * Time.deltaTime);
+            EnsureHeading();
+            Vector3 toLure = Lure.position - transform.position;
+            if (toLure.sqrMagnitude > 0.0001f)
+                heading = Vector3.Slerp(heading, toLure.normalized, turnSpeed * Time.deltaTime).normalized;
+            transform.rotation = Quaternion.LookRotation(heading) * Quaternion.Euler(modelRotationOffset);
             float bob = Mathf.Sin((Time.time + bobOffset) * bobSpeed) * bobAmount;
             transform.position += Vector3.up * bob * Time.deltaTime;
         }

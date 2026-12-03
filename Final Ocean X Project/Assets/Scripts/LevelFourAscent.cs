@@ -100,6 +100,26 @@ public class LevelFourAscent : MonoBehaviour
     public float vignettePulseSpeed = 0.8f;
     public Color vignetteColor = Color.black;
 
+    [Header("Dying Words (text while floating up)")]
+    [Tooltip("Show these lines one at a time while she floats up and her eyes blink.")]
+    public bool showDyingWords = true;
+    [TextArea(1, 3)]
+    public string[] dyingWords =
+    {
+        "The water grew warmer.",
+        "Less oxygen. Less food. The cold dark she knew was shrinking.",
+        "She rose, searching for the deep that used to hold her."
+    };
+    [Tooltip("Seconds to wait after the float-up starts before the first line.")]
+    public float wordsStartDelay = 0.8f;
+    [Tooltip("Seconds for all the lines together. 0 = spread them over the whole eyelid blink sequence.")]
+    public float wordsTotalTime = 0f;
+    [Tooltip("Seconds each line takes to fade in (and out).")]
+    public float wordsFadeTime = 1.2f;
+    public float wordsFontSize = 42f;
+    [Tooltip("Height of the text on screen (0 = bottom, 1 = top).")]
+    [Range(0f, 1f)] public float wordsHeight = 0.28f;
+
     [Header("After")]
     [Tooltip("Give the player their controls back once they reach the surface.")]
     public bool restoreControlAtEnd = false;
@@ -228,6 +248,8 @@ public class LevelFourAscent : MonoBehaviour
             StartCoroutine(DeathBlinks());
         if (useVisionVignette)
             StartCoroutine(VisionFade());
+        if (showDyingWords && dyingWords != null && dyingWords.Length > 0)
+            StartCoroutine(DyingWords());
 
         float surfaceY = waterSurface != null ? waterSurface.position.y : fallbackWaterY;
         float targetY = surfaceY - Mathf.Abs(stopBelowSurface);
@@ -315,6 +337,87 @@ public class LevelFourAscent : MonoBehaviour
             SetVignette(Mathf.Lerp(vignetteStart, vignetteEnd, k) + pulse, Mathf.Clamp01(t / 1.5f));
             yield return null;
         }
+    }
+
+    // ---------- DYING WORDS ----------
+    // The lines fade in and out one after another, spread over the float-up.
+    GameObject wordsRoot;
+
+    IEnumerator DyingWords()
+    {
+        TMPro.TextMeshProUGUI label = BuildWords();
+        if (label == null) yield break;
+        CanvasGroup group = label.GetComponent<CanvasGroup>();
+
+        yield return new WaitForSeconds(wordsStartDelay);
+
+        float total = wordsTotalTime > 0f ? wordsTotalTime : Mathf.Max(3f, BlinkSequenceLength() - wordsStartDelay - 0.5f);
+        float perLine = total / dyingWords.Length;
+        float fade = Mathf.Min(wordsFadeTime, perLine * 0.3f);
+        float hold = Mathf.Max(0.3f, perLine - fade * 2f - 0.3f);
+
+        foreach (string line in dyingWords)
+        {
+            label.text = line;
+            yield return FadeGroup(group, 0f, 1f, fade);
+            yield return new WaitForSeconds(hold);
+            yield return FadeGroup(group, 1f, 0f, fade);
+            yield return new WaitForSeconds(0.3f);
+        }
+    }
+
+    IEnumerator FadeGroup(CanvasGroup g, float from, float to, float time)
+    {
+        float t = 0f;
+        while (t < time)
+        {
+            t += Time.deltaTime;
+            g.alpha = Mathf.Lerp(from, to, Mathf.SmoothStep(0f, 1f, t / Mathf.Max(0.01f, time)));
+            yield return null;
+        }
+        g.alpha = to;
+    }
+
+    /// <summary>A text on its own canvas above the eyelids, styled as glowing blue letters.</summary>
+    TMPro.TextMeshProUGUI BuildWords()
+    {
+        if (wordsRoot != null) Destroy(wordsRoot);
+        wordsRoot = new GameObject("DyingWords");
+        Canvas canvas = wordsRoot.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 1000; // above the eyelids, so it's readable even with her eyes closed
+        CanvasScaler scaler = wordsRoot.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+
+        GameObject go = new GameObject("Line");
+        go.transform.SetParent(wordsRoot.transform, false);
+        TMPro.TextMeshProUGUI label = go.AddComponent<TMPro.TextMeshProUGUI>();
+        if (label.font == null && TMPro.TMP_Settings.defaultFontAsset != null) label.font = TMPro.TMP_Settings.defaultFontAsset;
+        if (label.font == null)
+        {
+            Debug.LogWarning("LevelFourAscent: no TextMeshPro font found for the dying words.", this);
+            Destroy(wordsRoot);
+            return null;
+        }
+        label.fontSize = wordsFontSize;
+        label.alignment = TMPro.TextAlignmentOptions.Center;
+        label.textWrappingMode = TMPro.TextWrappingModes.Normal;
+        label.raycastTarget = false;
+        label.text = "";
+
+        RectTransform rt = label.rectTransform;
+        rt.anchorMin = new Vector2(0.12f, wordsHeight - 0.08f);
+        rt.anchorMax = new Vector2(0.88f, wordsHeight + 0.08f);
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+
+        // Same glowing blue letters as the Level 2 instructions. It also adds the CanvasGroup used for fading.
+        GlowingUIText glow = go.AddComponent<GlowingUIText>();
+        glow.hiddenAtStart = true;
+        CanvasGroup g = go.GetComponent<CanvasGroup>();
+        if (g == null) g = go.AddComponent<CanvasGroup>();
+        g.alpha = 0f;
+        return label;
     }
 
     float BlinkSequenceLength()
@@ -466,6 +569,8 @@ public class LevelFourAscent : MonoBehaviour
     {
         if (overlayRoot != null) Destroy(overlayRoot);
         overlayRoot = null;
+        if (wordsRoot != null) Destroy(wordsRoot);
+        wordsRoot = null;
         topLid = bottomLid = null;
         vignette = null;
     }

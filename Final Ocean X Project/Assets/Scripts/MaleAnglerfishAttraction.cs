@@ -133,6 +133,14 @@ public class MaleAnglerfishAttraction : MonoBehaviour
     public bool revealAfterMating = false;
     bool revealed;
 
+    [Header("Instruction Text")]
+    [Tooltip("The UI text telling the player what to do. Hidden at the start, keeps fading in and out after the trigger, " +
+             "and disappears once the player has blinked back. Leave empty to find it by the name below.")]
+    public GameObject instructionText;
+    [Tooltip("Used only if 'Instruction Text' is empty.")]
+    public string instructionTextName = "male anglerfish";
+    GlowingUIText instruction;
+
     [Header("Events")]
     public UnityEvent onTriggered;
     [Tooltip("Runs when the player has copied his blinks.")]
@@ -192,6 +200,7 @@ public class MaleAnglerfishAttraction : MonoBehaviour
         audioSource.spatialBlend = 0f;
 
         HideRevealObjects();
+        SetUpInstruction();
 
         if (male == null)
         {
@@ -210,6 +219,7 @@ public class MaleAnglerfishAttraction : MonoBehaviour
     {
         if (phase != Phase.Idle || male == null || !other.CompareTag(playerTag)) return;
         male.gameObject.SetActive(true);
+        if (instruction != null) instruction.StartLoop();
         testLight = 0f;
         SetPhase(Phase.Approaching);
         onTriggered?.Invoke();
@@ -344,6 +354,25 @@ public class MaleAnglerfishAttraction : MonoBehaviour
             revealAfterReply = found.ToArray();
         }
         foreach (GameObject g in revealAfterReply) if (g != null) g.SetActive(false);
+    }
+
+    /// <summary>Finds the instruction text, gives it the glowing look, and hides it until the trigger.</summary>
+    void SetUpInstruction()
+    {
+        if (instructionText == null && !string.IsNullOrEmpty(instructionTextName))
+        {
+            foreach (TMPro.TMP_Text t in FindObjectsByType<TMPro.TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (t.gameObject.scene == gameObject.scene &&
+                    t.name.Trim().Equals(instructionTextName.Trim(), System.StringComparison.OrdinalIgnoreCase))
+                { instructionText = t.gameObject; break; }
+            if (instructionText == null)
+                Debug.LogWarning($"MaleAnglerfishAttraction: couldn't find the instruction text '{instructionTextName}'.", this);
+        }
+        if (instructionText == null) return;
+
+        instructionText.SetActive(true); // GlowingUIText keeps it invisible until the trigger
+        instruction = instructionText.GetComponent<GlowingUIText>();
+        if (instruction == null) instruction = instructionText.AddComponent<GlowingUIText>();
     }
 
     void Reveal()
@@ -519,6 +548,7 @@ public class MaleAnglerfishAttraction : MonoBehaviour
             if (playerBlinks >= blinkCount)
             {
                 SetPhase(Phase.Matched);
+                if (instruction != null) instruction.StopAndHide();
                 if (!revealAfterMating) Reveal();
                 onPatternMatched?.Invoke();
             }

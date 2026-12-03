@@ -5,7 +5,8 @@ using UnityEngine;
 /// Makes a fish swim randomly inside a bounding box.
 /// Attach to the fish GameObject (the one with the Animator / model).
 /// Set "Fish Count" to spawn that many fish in total (this one + clones).
-/// Fish steer around colliders (including Mesh Colliders) but pass through each other.
+/// Fish steer around colliders (including Mesh Colliders) and keep apart from each other.
+/// If the model has bones, they wiggle in a swimming wave (stronger when the fish swims faster).
 /// </summary>
 public class FishWander : MonoBehaviour
 {
@@ -40,6 +41,24 @@ public class FishWander : MonoBehaviour
     [Tooltip("Turn speed is multiplied by this while avoiding an obstacle.")]
     public float avoidTurnMultiplier = 4f;
 
+    [Header("Personal Space")]
+    [Tooltip("Fish keep at least this far apart (on top of their size). 0 = they may overlap.")]
+    public float spaceBetweenFish = 0.2f;
+
+    [Header("Wiggle (bones)")]
+    [Tooltip("Make the bones swim in a wave from head to tail.")]
+    public bool wiggle = true;
+    [Tooltip("Bend per bone toward the tail (degrees) when swimming.")]
+    public float wiggleAngle = 14f;
+    [Tooltip("Tail beats per second when barely moving.")]
+    public float idleBeats = 1.2f;
+    [Tooltip("Extra tail beats per second for each m/s of speed.")]
+    public float beatsPerSpeed = 2f;
+    [Tooltip("How much of a wave fits along the body.")]
+    public float waveLength = 0.8f;
+    [Tooltip("The axis the body bends around, in the model's space. (0,1,0) = side to side.")]
+    public Vector3 bendAxis = Vector3.up;
+
     [Header("Model Orientation")]
     [Tooltip("Add a rotation here if your fish model's 'forward' isn't +Z (e.g. 0, 90, 0).")]
     public Vector3 modelRotationOffset = Vector3.zero;
@@ -54,6 +73,15 @@ public class FishWander : MonoBehaviour
     static readonly RaycastHit[] hitBuffer = new RaycastHit[32];
     static readonly Collider[] overlapBuffer = new Collider[32];
     Collider[] myColliders;
+
+    // wiggle
+    Transform[] bones = new Transform[0];
+    float[] boneWeights;                 // 0 at the head .. 1 at the tail
+    Quaternion[] lastBase, lastWritten;
+    bool[] hasWritten;
+    float phase;
+    Vector3 lastPos;
+    float currentSpeed;
 
     void Start()
     {
@@ -74,10 +102,14 @@ public class FishWander : MonoBehaviour
         if (randomizeStartPositions)
         {
             transform.position = RandomFreePoint();
-            transform.rotation = Random.rotation;
+            // random heading, but upright (not upside down)
+            transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Quaternion.Inverse(offset);
         }
 
         PickNewTarget();
+        SetUpWiggle();
+        phase = Random.value * Mathf.PI * 2f;
+        lastPos = transform.position;
     }
 
     void OnDestroy()
@@ -156,8 +188,108 @@ public class FishWander : MonoBehaviour
             transform.position += fwd * step;
         }
 
+        // Keep apart from the other fish (without being pushed into anything solid).
+        KeepApart();
+
         // Safety: keep the fish inside the box
         transform.position = ClampToBox(transform.position);
+    }
+
+    void KeepApart()
+    {
+        if (spaceBetweenFish <= 0f && fishRadius <= 0f) return;
+        Vector3 pos = transform.position;
+        Vector3 push = Vector3.zero;
+        float minDist = fishRadius * 2f + spaceBetweenFish;
+
+        foreach (FishWander other in allFish)
+        {
+            if (other == null || other == this) continue;
+            Vector3 d = pos - other.transform.position;
+            float dist = d.magnitude;
+            if (dist >= minDist) continue;
+            Vector3 dir = dist > 0.0001f ? d / dist : Random.onUnitSphere;
+            push += dir * (minDist - dist) * 0.5f;   // each fish moves half, so together they separate fully
+        }
+        if (push == Vector3.zero) return;
+
+        push = Vector3.ClampMagnitude(push, maxSpeed * 2f * Time.deltaTime + 0.01f);
+        float len = push.magnitude;
+        // Only move as far as there's free space.
+        if (SweepForObstacle(pos, push / len, len + 0.02f, out RaycastHit hit))
+            len = Mathf.Max(0f, hit.distance - 0.02f);
+        transform.position = pos + push.normalized * len;
+    }
+
+    // ---------- Wiggle ----------
+
+    /// <summary>Finds the bones and works out how far back along the body each one is (0 = head, 1 = tail).</summary>
+    void SetUpWiggle()
+    {
+        SkinnedMeshRenderer smr = GetComponentInChildren<SkinnedMeshRenderer>();
+        if (!wiggle || smr == null || smr.bones == null || smr.bones.Length == 0) return;
+
+        var list = new List<Transform>();
+        foreach (Transform b in smr.bones) if (b != null) list.Add(b);
+        // Parents before children, so each bend carries down the body.
+        list.Sort((a, b) => Depth(a).CompareTo(Depth(b)));
+        bones = list.ToArray();
+
+        Vector3 fwd = transform.rotation * offset * Vector3.forward;
+        float front = float.MinValue, backMost = float.MaxValue;
+        float[] along = new float[bones.Length];
+        for (int i = 0; i < bones.Length; i++)
+        {
+            along[i] = Vector3.Dot(bones[i].position - transform.position, fwd);
+            front = Mathf.Max(front, along[i]);
+            backMost = Mathf.Min(backMost, along[i]);
+        }
+        float span = Mathf.Max(0.0001f, front - backMost);
+        boneWeights = new float[bones.Length];
+        for (int i = 0; i < bones.Length; i++) boneWeights[i] = (front - along[i]) / span;
+
+        lastBase = new Quaternion[bones.Length];
+        lastWritten = new Quaternion[bones.Length];
+        hasWritten = new bool[bones.Length];
+    }
+
+    static int Depth(Transform t) { int d = 0; while (t.parent != null) { d++; t = t.parent; } return d; }
+
+    // After the Animator, so the wiggle sits on top of whatever it plays.
+    void LateUpdate()
+    {
+        float dt = Time.deltaTime;
+        if (dt <= 0f || bones.Length == 0) return;
+
+        float raw = (transform.position - lastPos).magnitude / dt;
+        lastPos = transform.position;
+        currentSpeed = Mathf.Lerp(currentSpeed, raw, 1f - Mathf.Exp(-6f * dt));
+
+        phase += (idleBeats + beatsPerSpeed * currentSpeed) * Mathf.PI * 2f * dt;
+        float effort = Mathf.Lerp(0.4f, 1f, Mathf.Clamp01(currentSpeed / Mathf.Max(0.01f, maxSpeed)));
+        Vector3 axis = (transform.rotation * offset * bendAxis).normalized;
+
+        for (int i = 0; i < bones.Length; i++)
+        {
+            Transform b = bones[i];
+            if (b == null) continue;
+
+            // If nothing changed the bone since our last write, start from the clean pose we used then;
+            // otherwise the Animator has posed it this frame, so wiggle on top of that.
+            Quaternion current = b.localRotation;
+            Quaternion baseRot = hasWritten[i] && current == lastWritten[i] ? lastBase[i] : current;
+            lastBase[i] = baseRot;
+            b.localRotation = baseRot;
+
+            float w = boneWeights[i];
+            if (w > 0.05f)
+            {
+                float angle = wiggleAngle * effort * w * Mathf.Sin(phase - w * waveLength * Mathf.PI * 2f);
+                b.rotation = Quaternion.AngleAxis(angle, axis) * b.rotation;
+            }
+            lastWritten[i] = b.localRotation;
+            hasWritten[i] = true;
+        }
     }
 
     // Sphere sweep that ignores triggers and every fish (including this one)

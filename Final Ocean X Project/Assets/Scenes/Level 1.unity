@@ -4259,6 +4259,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EdibleFish
   called: 0
+  hoverOffset: {x: 0, y: 0, z: 0}
   wander: 1
   speed: 1.5
   turnSpeed: 2
@@ -4306,6 +4307,13 @@ MonoBehaviour:
   fishRadius: 0.4
   lookAhead: 2
   avoidTurnMultiplier: 4
+  spaceBetweenFish: 0.2
+  wiggle: 1
+  wiggleAngle: 14
+  idleBeats: 1.2
+  beatsPerSpeed: 2
+  waveLength: 0.8
+  bendAxis: {x: 0, y: 1, z: 0}
   modelRotationOffset: {x: 0, y: 0, z: 0}
 --- !u!95 &822696101
 Animator:
@@ -4480,10 +4488,10 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  repetitionSize: 25
+  repetitionSize: 250
   largeOrientationValue: 0
-  largeWindSpeed: 20
-  largeChaos: 0.266
+  largeWindSpeed: 0
+  largeChaos: 0
   largeBand0Multiplier: 0
   largeBand0FadeMode: 1
   largeBand0FadeStart: 1500
@@ -4492,7 +4500,7 @@ MonoBehaviour:
   largeBand1FadeMode: 1
   largeBand1FadeStart: 300
   largeBand1FadeDistance: 800
-  ripples: 1
+  ripples: 0
   ripplesMotionMode: 0
   ripplesOrientationValue: 0
   ripplesWindSpeed: 4.05
@@ -4531,7 +4539,7 @@ MonoBehaviour:
   directLightTipScattering: 0
   directLightBodyScattering: 0.5
   maximumHeightOverride: 0
-  caustics: 1
+  caustics: 0
   causticsIntensity: 2
   causticsPlaneBlendDistance: 1
   causticsResolution: 256
@@ -8100,8 +8108,8 @@ Transform:
   m_GameObject: {fileID: 1436109895}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -6.17, y: -25.54, z: 8.74}
-  m_LocalScale: {x: 4963.4316, y: 10.6571665, z: 5448.5996}
+  m_LocalPosition: {x: -6.17, y: -23.77, z: 6.61}
+  m_LocalScale: {x: 9539.22, y: 10.6571665, z: 16343.619}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -9057,6 +9065,10 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   callRange: 30
+  comeSpeed: {x: 1.2, y: 3.5}
+  rowDistance: 1.1
+  rowSpacing: 0.7
+  firstBiteOfBigGroup: 3
   giveUpAfter: 1.5
   lightLevel: 0
   lightBand: 
@@ -10652,8 +10664,8 @@ Light:
   serializedVersion: 12
   m_Type: 3
   m_Color: {r: 0.0514418, g: 0.5788119, b: 0.6415094, a: 1}
-  m_Intensity: 109018730
-  m_Range: 6.163193
+  m_Intensity: 2.1474836e+9
+  m_Range: 6.493568
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -10693,11 +10705,11 @@ Light:
   m_RenderingLayerMask: 1
   m_Lightmapping: 4
   m_LightShadowCasterMode: 2
-  m_AreaSize: {x: 7.1764097, y: 10.278239}
+  m_AreaSize: {x: 7.1764097, y: 4.717555}
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 12.431028}
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 10.78764}
   m_UseBoundingSphereOverride: 1
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -10715,7 +10727,7 @@ Transform:
   m_GameObject: {fileID: 2008753655}
   serializedVersion: 2
   m_LocalRotation: {x: 0.7071068, y: -0, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -0.68545, y: 2.8684697, z: -0.54196}
+  m_LocalPosition: {x: -0.68545, y: 2.915, z: -0.54196}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -11398,8 +11410,8 @@ Light:
   serializedVersion: 12
   m_Type: 7
   m_Color: {r: 0, g: 0.7434801, b: 0.9150943, a: 1}
-  m_Intensity: 1.7909443e+10
-  m_Range: 10
+  m_Intensity: 1.2857815e+9
+  m_Range: 11.914384
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -11443,7 +11455,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 12.674166}
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 14.58855}
   m_UseBoundingSphereOverride: 1
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -11461,7 +11473,7 @@ Transform:
   m_GameObject: {fileID: 2146337809}
   serializedVersion: 2
   m_LocalRotation: {x: 0.6179767, y: 0.34366378, z: -0.3436637, w: 0.6179768}
-  m_LocalPosition: {x: 8.1, y: -43.09, z: -9.7}
+  m_LocalPosition: {x: 5.19, y: -44.28, z: -6.62}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -11624,6 +11636,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1222318984}
     m_Modifications:
+    - target: {fileID: 1301675268335194592, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
+      propertyPath: m_Height
+      value: 0.99
+      objectReference: {fileID: 0}
+    - target: {fileID: 1301675268335194592, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
+      propertyPath: m_Radius
+      value: 0.22
+      objectReference: {fileID: 0}
     - target: {fileID: 3667635720560264607, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
       propertyPath: volume
       value: 
@@ -11634,11 +11654,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.9579542
+      value: 0.7012073
+      objectReference: {fileID: 0}
+    - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.76506317
       objectReference: {fileID: 0}
     - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.714
+      value: -0.06
       objectReference: {fileID: 0}
     - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
       propertyPath: m_LocalPosition.y

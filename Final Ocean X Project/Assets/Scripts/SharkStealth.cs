@@ -74,6 +74,19 @@ public class SharkStealth : MonoBehaviour
     [Tooltip("How far (metres) the nearest shark drifts toward the player at full warning.")]
     public float driftCloser = 4f;
 
+    [Header("Going Easy After Dying")]
+    [Tooltip("After the level has restarted this many times from shark deaths, the sharks are switched off " +
+             "so the player can reach the next level. 0 = never.")]
+    public int turnOffSharksAfterRestarts = 3;
+
+    // Counted across restarts of this level (static survives the scene reload).
+    static int restartsFromDeath;
+    static bool restartingFromDeath;
+
+    // Fresh every time Play is pressed in the editor.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetCounts() { restartsFromDeath = 0; restartingFromDeath = false; }
+
     [Header("Death")]
     [Tooltip("Your blood overlay UI: a prefab, or one already in the scene (e.g. 'New blood').")]
     public GameObject bloodOverlay;
@@ -119,6 +132,10 @@ public class SharkStealth : MonoBehaviour
 
     void Start()
     {
+        // Entering the level normally (not by dying) starts the count again.
+        if (!restartingFromDeath) restartsFromDeath = 0;
+        restartingFromDeath = false;
+
         if (sharkSpiral == null) sharkSpiral = GetComponent<SharkSpiral>();
         if (sharkSpiral == null) sharkSpiral = FindAnyObjectByType<SharkSpiral>();
         player = FindAnyObjectByType<FirstPersonController>();
@@ -131,6 +148,15 @@ public class SharkStealth : MonoBehaviour
         audioSource.spatialBlend = 0f;
 
         BuildVignette();
+
+        // Died too many times: switch the sharks off so the player can get through.
+        if (turnOffSharksAfterRestarts > 0 && restartsFromDeath >= turnOffSharksAfterRestarts)
+        {
+            Debug.Log($"SharkStealth: {restartsFromDeath} restarts from shark deaths - turning the sharks off.", this);
+            if (sharkSpiral != null) sharkSpiral.gameObject.SetActive(false);
+            enabled = false;
+            if (vignette != null) vignette.gameObject.SetActive(false);
+        }
     }
 
     Vector3 Centre
@@ -320,6 +346,9 @@ public class SharkStealth : MonoBehaviour
         ShowBlood();
 
         yield return new WaitForSeconds(deathDelay);
+
+        restartsFromDeath++;
+        restartingFromDeath = true;
 
         // Fade to black and reload this level (uses the same fade as the scene change triggers).
         SceneTransitioner.GoToScene(SceneManager.GetActiveScene().name, SceneTransitionType.FadeBlack, fadeTime);

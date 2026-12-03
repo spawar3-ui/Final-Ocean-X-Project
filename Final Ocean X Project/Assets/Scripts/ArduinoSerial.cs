@@ -7,12 +7,13 @@ using UnityEngine;
 /// <summary>
 /// Reads Victoria's ESP32-S3 controller over serial (115200 baud, one text line per message):
 ///   B:0-255                           potentiometer -> light brightness
-///   J1:UP/DOWN/LEFT/RIGHT/CENTER      facing stick: up/down = rise/dive, left/right = turn
-///   J2:UP/DOWN/LEFT/RIGHT/CENTER      movement stick: up = forward, left/right = strafe
+///   J1:x,y  (-100..100)               facing stick: y = rise/dive, x = turn   (old: J1:UP/DOWN/LEFT/RIGHT/CENTER)
+///   J2:x,y  (-100..100)               movement stick: y = forward, x = strafe (old: J2:UP/DOWN/LEFT/RIGHT/CENTER)
+///   Joystick Speed / Joystick Curve below make movement slower and gentler.
 ///   EAT                                joystick 2 click
 /// Replies "EATEN" immediately on every click so the hardware's plain LED blinks.
-/// NEW: sends "L:0-255" (the bacteria/coral light) whenever it changes, so the real RGB LED
-///      gets brighter with bacteria and dimmer with bleached coral, on top of the knob.
+/// NEW: sends "L:0-255" (share of the knob's light) whenever it changes, so the real RGB LED
+///      gets brighter with bacteria and dimmer with each bleached coral (L:-1 = knob only).
 ///      Needs the oceanxfinalcode sketch on the ESP32.
 ///
 /// Put this on ONE GameObject in the scene (e.g. an empty called "ESP32", or the Player).
@@ -37,6 +38,14 @@ public class ArduinoSerial : MonoBehaviour
     [Header("Reconnecting")]
     [Tooltip("If the port can't be opened (e.g. the previous level still has it during a scene change), try again this often (seconds).")]
     public float retryInterval = 1f;
+
+    [Header("Joysticks")]
+    [Range(0.05f, 1f)]
+    [Tooltip("Scales ALL joystick movement and turning. 1 = full speed, 0.5 = half speed. The ESP32 sends how far each stick is tilted, so small tilts are slower still.")]
+    public float joystickSpeed = 0.5f;
+    [Range(1f, 3f)]
+    [Tooltip("1 = speed grows evenly with tilt. 2 = small tilts are extra gentle (finer control), full tilt still reaches Joystick Speed.")]
+    public float joystickCurve = 2f;
 
     [Header("Debug")]
     [Tooltip("Logs every line from the ESP32.")]
@@ -212,7 +221,7 @@ public class ArduinoSerial : MonoBehaviour
         }
 
         // NEW: send the bacteria/coral light to the ESP32 so the real RGB LED follows it.
-        // L:0-255 in levels with bacteria/coral (LED = half knob + half game light),
+        // L:0-255 in levels with bacteria/coral (LED = knob x this share),
         // L:-1 in levels without them (LED = knob only, like before).
         if (oceanLight == null) oceanLight = FindAnyObjectByType<OceanLightController>();
         if (!connected) lastSentLight = -2; // resend after reconnecting
@@ -240,17 +249,36 @@ public class ArduinoSerial : MonoBehaviour
         }
         else if (line.StartsWith("J1:"))
         {
-            joystick1 = DirectionToVector(line.Substring(3));
+            joystick1 = ParseStick(line.Substring(3));
         }
         else if (line.StartsWith("J2:"))
         {
-            joystick2 = DirectionToVector(line.Substring(3));
+            joystick2 = ParseStick(line.Substring(3));
         }
         else if (line == "EAT")
         {
             eatFrame = Time.frameCount;
             Send("EATEN"); // confirms the click so the hardware's plain LED blinks
         }
+    }
+
+    // New sketch: "x,y" numbers from -100 to 100 (how far the stick is tilted).
+    // Old sketch: words (UP/DOWN/LEFT/RIGHT/CENTER), still understood.
+    // Both are scaled by joystickSpeed, and small tilts are softened by joystickCurve.
+    Vector2 ParseStick(string data)
+    {
+        Vector2 v;
+        int comma = data.IndexOf(',');
+        if (comma > 0
+            && int.TryParse(data.Substring(0, comma), out int x)
+            && int.TryParse(data.Substring(comma + 1), out int y))
+            v = new Vector2(Mathf.Clamp(x, -100, 100) / 100f, Mathf.Clamp(y, -100, 100) / 100f);
+        else
+            v = DirectionToVector(data);
+
+        v.x = Mathf.Sign(v.x) * Mathf.Pow(Mathf.Abs(v.x), joystickCurve);
+        v.y = Mathf.Sign(v.y) * Mathf.Pow(Mathf.Abs(v.y), joystickCurve);
+        return v * joystickSpeed;
     }
 
     static Vector2 DirectionToVector(string dir)
