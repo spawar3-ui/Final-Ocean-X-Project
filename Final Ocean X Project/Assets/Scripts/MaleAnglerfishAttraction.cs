@@ -127,8 +127,11 @@ public class MaleAnglerfishAttraction : MonoBehaviour
     [Header("Reveal After The Reply")]
     [Tooltip("Hidden at the start, shown once the player has blinked back. Leave empty to find them by the names below.")]
     public GameObject[] revealAfterReply;
-    [Tooltip("Used only if 'Reveal After Reply' is empty.")]
+    [Tooltip("Used only if 'Reveal After Reply' is empty. Found even if they're switched off in the editor.")]
     public string[] revealNames = { "Particle Guid", "final Cave", "Scene chnage trigger" };
+    [Tooltip("On = they appear once the mating is finished (after his swirl and the calm pulses). Off = the moment the player has blinked back.")]
+    public bool revealAfterMating = false;
+    bool revealed;
 
     [Header("Events")]
     public UnityEvent onTriggered;
@@ -328,15 +331,26 @@ public class MaleAnglerfishAttraction : MonoBehaviour
         if (revealAfterReply == null || revealAfterReply.Length == 0)
         {
             var found = new System.Collections.Generic.List<GameObject>();
+            // Includes switched-off objects (GameObject.Find can't see those).
+            Transform[] all = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             foreach (string n in revealNames)
             {
-                GameObject g = GameObject.Find(n);
+                GameObject g = null;
+                foreach (Transform t in all)
+                    if (t.name == n && t.gameObject.scene == gameObject.scene) { g = t.gameObject; break; }
                 if (g != null) found.Add(g);
                 else Debug.LogWarning($"MaleAnglerfishAttraction: couldn't find an object named '{n}' to hide.", this);
             }
             revealAfterReply = found.ToArray();
         }
         foreach (GameObject g in revealAfterReply) if (g != null) g.SetActive(false);
+    }
+
+    void Reveal()
+    {
+        if (revealed) return;
+        revealed = true;
+        foreach (GameObject g in revealAfterReply) if (g != null) g.SetActive(true);
     }
 
     // ---------- Fusion ----------
@@ -446,6 +460,7 @@ public class MaleAnglerfishAttraction : MonoBehaviour
             forcedPlayerLight = -1f;
             if (camComponent != null) camComponent.fieldOfView = baseFov;
             SetPhase(Phase.Fused);
+            Reveal(); // (does nothing if they already appeared after the reply)
             onFused?.Invoke();
             return;
         }
@@ -504,7 +519,7 @@ public class MaleAnglerfishAttraction : MonoBehaviour
             if (playerBlinks >= blinkCount)
             {
                 SetPhase(Phase.Matched);
-                foreach (GameObject g in revealAfterReply) if (g != null) g.SetActive(true);
+                if (!revealAfterMating) Reveal();
                 onPatternMatched?.Invoke();
             }
         }

@@ -150,26 +150,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OceanLightController
   pointLight: {fileID: 5361315475994768245}
   lightColor: {r: 0.3, g: 0.9, b: 0.9, a: 1}
-  bacteriaStep: 0.5
-  coralStep: 0.5
+  bacteriaStep: 100000
+  coralStep: 100000
   maxIntensity: 1000000
-  easeSpeed: 3
-  fadeOutSpeed: 0.6
-  lightOrb: {fileID: 0}
-  orbMinScale: 0.5
-  orbMaxScale: 2
-  bacteriaBaseGlow: 1
-  glowPerIntensity: 2
-  coralColor: {r: 1, g: 1, b: 1, a: 1}
-  coralGlowPerIntensity: 0.6
+  easeSpeed: 600000
   pickupCheckRadius: 1
-  bacteriaClip: {fileID: 0}
-  coralClip: {fileID: 0}
-  pitchStep: 0.05
-  coralPitch: 0.7
-  tickVolume: 0.25
-  tickInterval: 0.15
-  tickPitch: {x: 1.3, y: 1.7}
 --- !u!114 &3667635720560264607
 MonoBehaviour:
   m_ObjectHideFlags: 0

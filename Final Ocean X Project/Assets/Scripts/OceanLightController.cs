@@ -1,130 +1,89 @@
 using UnityEngine;
 
-// Put this on the First Person Controller (same object that has an AudioSource).
-// Walking into bacteria: point light + bacteria glow step up
-// (speck clouds with a SpeckAbsorber are soaked up gradually instead).
-// Bleached coral stays hidden until every bacteria is collected.
-// Walking into bleached coral: light and coral glow step down.
-// Once every bleached coral is collected, the light fades back to nothing.
+// Put this on the Player (First Person Controller).
+// Point light in CANDELA:
+//   - the knob (potentiometer) controls the light in EVERY level, like before
+//   - in levels with bacteria/coral, the bacteria/coral light is added on top of the knob:
+//       each bacteria collected -> brighter (bacteriaStep)
+//       each bleached coral eaten -> dimmer (coralStep)
+//   - the bacteria/coral light is remembered between levels (Level 1 bacteria -> Level 3 coral)
+//   - levels with no bacteria/coral (Level 2, Level 4) are knob-only, so the knob keeps its full range
+// Bleached coral stays hidden until every bacteria in that level is collected
+// (Level 3 has no bacteria, so its coral shows right away).
 public class OceanLightController : MonoBehaviour
 {
-    [Header("Light")]
+    [Header("Point light (candela)")]
     public Light pointLight;
     public Color lightColor = new Color(0.3f, 0.9f, 0.9f); // light blue-teal
-    public float bacteriaStep = 0.5f;   // added per bacteria
-    public float coralStep = 0.5f;      // removed per bleached coral
-    public float maxIntensity = 5f;
-    public float easeSpeed = 3f;        // how quickly the light moves toward its target
-    public float fadeOutSpeed = 0.6f;   // slower fade when all bleached coral is collected
-
-    [Header("Light orb at the top of the screen")]
-    public Renderer lightOrb;           // soft teal ball of light, child of the camera
-    public float orbMinScale = 0.5f;    // size when the light is almost off
-    public float orbMaxScale = 2f;      // size at max intensity
-
-    [Header("Glow around models")]
-    public float bacteriaBaseGlow = 1f; // bacteria glow a little before any pickup
-    public float glowPerIntensity = 2f; // bacteria glow = base + light intensity * this
-    public Color coralColor = Color.white;
-    public float coralGlowPerIntensity = 0.6f; // coral glow = light intensity * this
+    public float bacteriaStep = 2000f;  // candela added per bacteria
+    public float coralStep = 2000f;     // candela removed per bleached coral
+    public float maxIntensity = 20000f; // candela at full brightness
+    public float easeSpeed = 12000f;    // candela per second the light moves toward its target
 
     [Header("Pickup")]
     public float pickupCheckRadius = 1f;
 
-    [Header("Sound")]
-    public AudioClip bacteriaClip;      // water drop
-    public AudioClip coralClip;         // bone crack; falls back to bacteriaClip
-    public float pitchStep = 0.05f;     // pitch rises with each bacteria
-    public float coralPitch = 0.7f;     // dull, lower pitch for coral
-    public float tickVolume = 0.25f;    // soft ticks while soaking up a speck cloud
-    public float tickInterval = 0.15f;  // at most one tick this often
-    public Vector2 tickPitch = new Vector2(1.3f, 1.7f);
-
-    private AudioSource audioSource;
-    private AudioSource tickSource;     // separate, so tick pitches don't bend the main sounds
-    private float lastTick = -1f;
-    private float targetIntensity;
-    private float currentIntensity;
+    private float targetIntensity;      // bacteria/coral light we're easing toward
+    private float currentIntensity;     // bacteria/coral light right now
+    private float knobIntensity;        // potentiometer part
+    private static float savedBonus;    // bacteria/coral light, remembered between levels
+    private bool levelHasPickups;       // true in levels with bacteria or bleached coral
     private int bacteriaLeft;
-    private int coralLeft;
     private int bacteriaCollected;
-    private bool fadingOut;
     private OceanPickup[] allPickups;
-    private Material orbMaterial;
 
-    // Read-only progress, used by LightFromBacteria (Level 1) to grow the light as bacteria are collected.
-    /// <summary>How many bacteria were in the level at the start.</summary>
+    /// <summary>The bacteria/coral light only (0-1), e.g. for the ESP32's RGB LED. 0 in knob-only levels.</summary>
+    public float GameBonus01 => levelHasPickups ? Mathf.Clamp01(currentIntensity / maxIntensity) : 0f;
+
+    // Read-only progress (kept for Shradha's LightFromBacteria script).
     public int BacteriaTotal { get; private set; }
-    /// <summary>How many bacteria have been fully collected.</summary>
     public int BacteriaCollected => bacteriaCollected;
-    /// <summary>Bacteria soaked up so far, including part-way through a cloud (e.g. 2.5).</summary>
     public float BacteriaAbsorbed { get; private set; }
 
     void Start()
     {
-        // No cursor on screen: hide it and keep it in the game window.
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
-
-        audioSource = GetComponent<AudioSource>();
-        tickSource = gameObject.AddComponent<AudioSource>();
-        tickSource.playOnAwake = false;
-        tickSource.spatialBlend = 0f;
         if (pointLight == null) pointLight = FindAnyObjectByType<Light>();
         pointLight.color = lightColor;
-        SetLightIntensity(0f);
-        if (lightOrb != null) orbMaterial = lightOrb.material;
-        ApplyOrb();
 
         allPickups = FindObjectsByType<OceanPickup>(FindObjectsSortMode.None);
         foreach (var p in allPickups)
-        {
             if (p.kind == OceanPickup.Kind.Bacteria) bacteriaLeft++;
-            else coralLeft++;
-        }
-
         BacteriaTotal = bacteriaLeft;
+        levelHasPickups = allPickups.Length > 0;
+
+        // The bacteria level is the start, so it starts dark.
+        // Later levels carry on from the brightness you left with.
+        if (bacteriaLeft > 0) savedBonus = 0f;
+        targetIntensity = currentIntensity = savedBonus;
+        ApplyLight();
 
         // Coral only appears once the bacteria are gone.
         SetCoralVisible(bacteriaLeft <= 0);
-
-        ApplyGlow();
     }
 
     void Update()
     {
+        // walking into bacteria / bleached coral collects it
+        // (speck clouds are soaked up gradually by their SpeckAbsorber instead)
         Collider[] nearby = Physics.OverlapSphere(transform.position, pickupCheckRadius);
         foreach (var col in nearby)
         {
             var pickup = col.GetComponentInParent<OceanPickup>();
-            // speck clouds are soaked up gradually by their SpeckAbsorber instead
             if (pickup != null && pickup.GetComponent<SpeckAbsorber>() == null) Collect(pickup);
         }
 
-        float speed = fadingOut ? fadeOutSpeed : easeSpeed;
-        currentIntensity = Mathf.MoveTowards(currentIntensity, targetIntensity, speed * Time.deltaTime);
-        SetLightIntensity(currentIntensity);
-        ApplyOrb();
-        ApplyGlow();
+        currentIntensity = Mathf.MoveTowards(currentIntensity, targetIntensity, easeSpeed * Time.deltaTime);
+        savedBonus = targetIntensity;
+        ApplyLight();
     }
 
-    // Sets intensity directly on the standard Light component. Unity 6's HDRP moved light
-    // units onto Light itself (Light.intensity / Light.lightUnit) -- HDAdditionalLightData's
-    // versions of these are now deprecated/legacy pass-throughs and don't reliably propagate,
-    // which was the actual cause of brightness getting stuck/compressed into a narrow range.
-    private void SetLightIntensity(float value)
+    // light = knob + bacteria/coral light (only in levels that have bacteria/coral), capped at max
+    private void ApplyLight()
     {
+        if (pointLight == null) return;
+        float bonus = levelHasPickups ? currentIntensity : 0f;
         pointLight.lightUnit = UnityEngine.Rendering.LightUnit.Candela;
-        pointLight.intensity = value;
-    }
-
-    // The orb fades in and grows with the light, so the player can see it.
-    private void ApplyOrb()
-    {
-        if (orbMaterial == null) return;
-        float t = Mathf.Clamp01(currentIntensity / maxIntensity);
-        orbMaterial.SetColor("_BaseColor", lightColor * t);
-        lightOrb.transform.localScale = Vector3.one * Mathf.Lerp(orbMinScale, orbMaxScale, t);
+        pointLight.intensity = Mathf.Min(knobIntensity + bonus, maxIntensity);
     }
 
     private void Collect(OceanPickup pickup)
@@ -136,79 +95,43 @@ public class OceanLightController : MonoBehaviour
         }
         else
         {
-            targetIntensity = Mathf.Max(targetIntensity - coralStep, 0f);
-            coralLeft--;
-            Play(coralClip != null ? coralClip : bacteriaClip, coralPitch);
-            if (coralLeft <= 0)
-            {
-                fadingOut = true;
-                targetIntensity = 0f;
-            }
+            targetIntensity = Mathf.Max(targetIntensity - coralStep, 0f); // bleached coral: dimmer
         }
 
-        // Remove from the list so it stops glowing / being tracked, then destroy.
         for (int i = 0; i < allPickups.Length; i++)
             if (allPickups[i] == pickup) allPickups[i] = null;
         Destroy(pickup.gameObject);
     }
 
-    // Called by SpeckAbsorber as specks are soaked up: adds a share (0-1) of one bacteria's light.
+    // Bacteria: brighter. Called by SpeckAbsorber as specks are soaked up (share = 0-1 of one bacteria).
     public void AbsorbBacteria(float share)
     {
         BacteriaAbsorbed += share;
         targetIntensity = Mathf.Min(targetIntensity + bacteriaStep * share, maxIntensity);
     }
 
-    // Called externally (e.g. by the ESP32 hardware controller) every frame to drive
-    // brightness directly, bypassing the normal bacteria/coral-driven easing.
-    // Keeps the light, the orb at the top of the screen, and pickup glow all in sync.
-    public void SetHardwareBrightness01(float t)
-    {
-        if (pointLight == null) return;
-        currentIntensity = targetIntensity = Mathf.Clamp01(t) * maxIntensity;
-        SetLightIntensity(currentIntensity);
-        ApplyOrb();
-        ApplyGlow();
-    }
-
-    // A soft, quick tick while soaking up specks (rate-limited so it never machine-guns).
-    public void PlayTick()
-    {
-        if (tickSource == null || bacteriaClip == null || Time.time - lastTick < tickInterval) return;
-        lastTick = Time.time;
-        tickSource.pitch = Random.Range(tickPitch.x, tickPitch.y);
-        tickSource.PlayOneShot(bacteriaClip, tickVolume);
-    }
-
-    // Called once when a bacteria is fully collected: the louder sound, and the coral appears after the last one.
+    // Called once when a bacteria is fully collected; the coral appears after the last one.
     public void FinishBacteria(OceanPickup pickup)
     {
         bacteriaCollected++;
         bacteriaLeft--;
-        Play(bacteriaClip, 1f + pitchStep * bacteriaCollected);
         if (bacteriaLeft <= 0) SetCoralVisible(true);
     }
+
+    // The knob. Called every frame by FirstPersonController (all levels), LevelFourAscent (Level 4)
+    // and MaleAnglerfishAttraction (Level 2 fusion). Works exactly like before.
+    public void SetHardwareBrightness01(float t)
+    {
+        knobIntensity = Mathf.Clamp01(t) * maxIntensity;
+        ApplyLight();
+    }
+
+    // Kept so SpeckAbsorber still compiles (sounds removed).
+    public void PlayTick() { }
 
     private void SetCoralVisible(bool visible)
     {
         foreach (var p in allPickups)
             if (p != null && p.kind == OceanPickup.Kind.BleachedCoral) p.gameObject.SetActive(visible);
-    }
-
-    private void Play(AudioClip clip, float pitch)
-    {
-        if (audioSource == null || clip == null) return;
-        audioSource.pitch = pitch;
-        audioSource.PlayOneShot(clip);
-    }
-
-    private void ApplyGlow()
-    {
-        foreach (var p in allPickups)
-        {
-            if (p == null) continue;
-            if (p.kind == OceanPickup.Kind.Bacteria) p.SetGlow(lightColor, bacteriaBaseGlow + currentIntensity * glowPerIntensity);
-            else p.SetGlow(coralColor, currentIntensity * coralGlowPerIntensity);
-        }
     }
 }

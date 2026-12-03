@@ -2427,7 +2427,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 591d5d0b62436475280a2dae3191d807, type: 3}
       propertyPath: m_LocalScale.x
-      value: 79.35037
+      value: 116.367325
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 591d5d0b62436475280a2dae3191d807, type: 3}
       propertyPath: m_LocalScale.y
@@ -2435,7 +2435,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 591d5d0b62436475280a2dae3191d807, type: 3}
       propertyPath: m_LocalScale.z
-      value: 105.07059
+      value: 189.88356
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 591d5d0b62436475280a2dae3191d807, type: 3}
       propertyPath: m_LocalPosition.x
@@ -10938,6 +10938,56 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: c387930ecde0ae049ac14dddb4f9641d, type: 3}
   m_PrefabInstance: {fileID: 2094665132}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &2103371153
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2103371155}
+  - component: {fileID: 2103371154}
+  m_Layer: 0
+  m_Name: boundary
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2103371154
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2103371153}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec5a2903022b44d609e7216752833e5c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayAreaBoundary
+  areaSize: {x: 60, y: 20, z: 60}
+  wallThickness: 2
+  sides: 1
+  ceiling: 1
+  floor: 0
+  gizmoColor: {r: 0.2, g: 1, b: 0.4, a: 1}
+--- !u!4 &2103371155
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2103371153}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -3.41143, y: -41.17305, z: -3.48883}
+  m_LocalScale: {x: 1.783831, y: 1, z: 1.6779389}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &2115299055
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -11348,7 +11398,7 @@ Light:
   serializedVersion: 12
   m_Type: 7
   m_Color: {r: 0, g: 0.7434801, b: 0.9150943, a: 1}
-  m_Intensity: 379625060
+  m_Intensity: 1.7909443e+10
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -11588,7 +11638,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -3.354
+      value: -0.714
       objectReference: {fileID: 0}
     - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
       propertyPath: m_LocalPosition.y
@@ -11596,7 +11646,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -3.839
+      value: -18.343
       objectReference: {fileID: 0}
     - target: {fileID: 5464897068315677045, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
       propertyPath: m_LocalRotation.w
@@ -11630,6 +11680,18 @@ PrefabInstance:
       propertyPath: arduino
       value: 
       objectReference: {fileID: 934726502}
+    - target: {fileID: 8477610723699062160, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
+      propertyPath: coralStep
+      value: 100000
+      objectReference: {fileID: 0}
+    - target: {fileID: 8477610723699062160, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
+      propertyPath: easeSpeed
+      value: 600000
+      objectReference: {fileID: 0}
+    - target: {fileID: 8477610723699062160, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
+      propertyPath: bacteriaStep
+      value: 100000
+      objectReference: {fileID: 0}
     - target: {fileID: 8941332543254189149, guid: 90bce6c1ddbbb4cefa4daaa972255a34, type: 3}
       propertyPath: arduino
       value: 
@@ -14286,3 +14348,4 @@ SceneRoots:
   - {fileID: 603767703}
   - {fileID: 1715490266}
   - {fileID: 1800928094}
+  - {fileID: 2103371155}
