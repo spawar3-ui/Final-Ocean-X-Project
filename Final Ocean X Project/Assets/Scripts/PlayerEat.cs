@@ -7,7 +7,8 @@ using UnityEngine.InputSystem;
 /// <summary>
 /// Put this on the Player. Fish are drawn toward the Lure (the anglerfish's light).
 /// When fish are close enough, the GameHUD shows "Click the joystick to eat the fish".
-/// One click of the Arduino joystick (or Space / gamepad X / Square) eats EVERY fish in range.
+/// One click of the Arduino joystick (or Space / gamepad X / Square) eats a small bite:
+/// between Min and Max Fish Per Bite of the closest fish. All fish still swim toward the light.
 /// </summary>
 public class PlayerEat : MonoBehaviour
 {
@@ -24,6 +25,12 @@ public class PlayerEat : MonoBehaviour
     [Tooltip("Fish must be within this angle of where you're looking.")]
     public float viewAngle = 60f;
     public bool requireFacing = false;
+
+    [Header("Bite Size")]
+    [Tooltip("Fewest fish eaten per joystick click.")]
+    [Min(1)] public int minFishPerBite = 2;
+    [Tooltip("Most fish eaten per joystick click. A random number between Min and Max is eaten each click.")]
+    [Min(1)] public int maxFishPerBite = 3;
 
     [Header("Info")]
     public int fishEaten = 0;
@@ -54,8 +61,20 @@ public class PlayerEat : MonoBehaviour
 
         if (edible.Count > 0 && (EatPressed() || ArduinoClicked()))
         {
-            // Eat them all at once. Copy first: eating removes a fish from EdibleFish.All.
-            foreach (EdibleFish fish in edible.ToArray())
+            // Eat only a small bite (2-3 fish by default), closest fish first.
+            Vector3 origin = lure != null ? lure.position
+                : (cameraTransform != null ? cameraTransform.position : transform.position);
+            edible.Sort((a, b) =>
+                (a.transform.position - origin).sqrMagnitude
+                    .CompareTo((b.transform.position - origin).sqrMagnitude));
+
+            int low = Mathf.Max(1, Mathf.Min(minFishPerBite, maxFishPerBite));
+            int high = Mathf.Max(low, maxFishPerBite);
+            int biteSize = Random.Range(low, high + 1); // +1 because the max is exclusive for ints
+
+            // Copy first: eating removes a fish from EdibleFish.All.
+            EdibleFish[] bite = edible.GetRange(0, Mathf.Min(biteSize, edible.Count)).ToArray();
+            foreach (EdibleFish fish in bite)
             {
                 if (fish == null) continue;
                 fish.Eat();

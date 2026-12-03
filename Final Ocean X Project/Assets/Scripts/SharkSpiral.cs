@@ -64,6 +64,51 @@ public class SharkSpiral : MonoBehaviour
     }
 
     readonly List<SharkData> sharks = new List<SharkData>();
+    readonly HashSet<Transform> held = new HashSet<Transform>();
+
+    // Set by other scripts (e.g. SharkStealth) to make the sharks react. Defaults = normal circling.
+    /// <summary>1 = normal speed, lower = the sharks slow down.</summary>
+    public float SpeedMultiplier { get; set; } = 1f;
+    /// <summary>Something the sharks turn their heads toward (e.g. the player).</summary>
+    public Transform LookTarget { get; set; }
+    /// <summary>0 = ignore Look Target, 1 = face it fully.</summary>
+    public float LookWeight { get; set; }
+    /// <summary>One shark that drifts out of the circle toward Look Target.</summary>
+    public Transform DriftShark { get; set; }
+    /// <summary>How far (metres) the Drift Shark moves toward Look Target.</summary>
+    public float DriftAmount { get; set; }
+
+    /// <summary>The spawned sharks (used by SharkStealth to send one out to attack).</summary>
+    public List<Transform> SharkTransforms
+    {
+        get
+        {
+            var list = new List<Transform>();
+            foreach (var s in sharks) if (s.t != null) list.Add(s.t);
+            return list;
+        }
+    }
+
+    /// <summary>Held sharks keep their place in the circle but stop being moved, so another script can steer them.</summary>
+    public void Hold(Transform shark, bool hold)
+    {
+        if (shark == null) return;
+        if (hold) held.Add(shark); else held.Remove(shark);
+    }
+
+    /// <summary>Where this shark would be in the circle right now (to swim it back smoothly after an attack).</summary>
+    public bool TryGetOrbitPose(Transform shark, out Vector3 position, out Quaternion rotation)
+    {
+        foreach (var s in sharks)
+        {
+            if (s.t != shark) continue;
+            ComputePose(s, out position, out rotation);
+            return true;
+        }
+        position = Vector3.zero;
+        rotation = Quaternion.identity;
+        return false;
+    }
 
     void Start()
     {
@@ -115,6 +160,7 @@ public class SharkSpiral : MonoBehaviour
         foreach (var s in sharks)
             if (s.t != null) Destroy(s.t.gameObject);
         sharks.Clear();
+        held.Clear();
     }
 
     void Update()
@@ -125,12 +171,19 @@ public class SharkSpiral : MonoBehaviour
         {
             if (s.t == null) continue;
             // angular speed = linear speed / radius, so every shark swims at its own real speed
-            s.angle += dir * (s.speed / s.radius) * Time.deltaTime;
-            ApplyTransform(s);
+            s.angle += dir * (s.speed / s.radius) * SpeedMultiplier * Time.deltaTime;
+            if (!held.Contains(s.t)) ApplyTransform(s);
         }
     }
 
     void ApplyTransform(SharkData s)
+    {
+        ComputePose(s, out Vector3 position, out Quaternion rotation);
+        s.t.position = position;
+        s.t.rotation = rotation;
+    }
+
+    void ComputePose(SharkData s, out Vector3 position, out Quaternion rotation)
     {
         float dir = clockwise ? -1f : 1f;
         Vector3 c = center != null ? center.position : transform.position;
@@ -138,7 +191,7 @@ public class SharkSpiral : MonoBehaviour
         float bob = Mathf.Sin(Time.time * bobSpeed + s.bobPhase);
         float y = s.height + bob * bobAmount;
 
-        s.t.position = c + new Vector3(Mathf.Cos(s.angle) * s.radius, y, Mathf.Sin(s.angle) * s.radius);
+        position = c + new Vector3(Mathf.Cos(s.angle) * s.radius, y, Mathf.Sin(s.angle) * s.radius);
 
         // Face along the circle (tangent), with a tiny pitch from the up/down bobbing
         Vector3 forward = new Vector3(-Mathf.Sin(s.angle), 0f, Mathf.Cos(s.angle)) * dir;
@@ -146,9 +199,24 @@ public class SharkSpiral : MonoBehaviour
         forward += Vector3.up * (verticalVelocity / Mathf.Max(0.01f, s.speed));
         forward.Normalize();
 
-        s.t.rotation = Quaternion.LookRotation(forward, Vector3.up)
+        rotation = Quaternion.LookRotation(forward, Vector3.up)
                        * Quaternion.Euler(0f, 0f, dir * bankAngle)
                        * Quaternion.Euler(0f, modelYawOffset, 0f);
+
+        // Reacting: the drifting shark edges toward the target, and all of them turn their heads to it.
+        if (LookTarget != null)
+        {
+            if (s.t == DriftShark && DriftAmount > 0f)
+                position = Vector3.MoveTowards(position, LookTarget.position, DriftAmount);
+
+            float weight = s.t == DriftShark ? Mathf.Clamp01(LookWeight * 1.3f) : LookWeight;
+            Vector3 toTarget = LookTarget.position - position;
+            if (weight > 0f && toTarget.sqrMagnitude > 0.01f)
+            {
+                Quaternion look = Quaternion.LookRotation(toTarget, Vector3.up) * Quaternion.Euler(0f, modelYawOffset, 0f);
+                rotation = Quaternion.Slerp(rotation, look, weight);
+            }
+        }
     }
 
     // Preview rings in the Scene view (select the object to see them)

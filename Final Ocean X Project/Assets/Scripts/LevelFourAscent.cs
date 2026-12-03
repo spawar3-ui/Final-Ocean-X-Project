@@ -85,6 +85,21 @@ public class LevelFourAscent : MonoBehaviour
     [Tooltip("How blurry/soft the edge of the eyelids is (fraction of screen height). 0 = sharp line.")]
     [Range(0f, 0.5f)] public float eyelidSoftness = 0.15f;
 
+    [Header("Vision Fading (black vignette)")]
+    [Tooltip("A black vignette closes in from the edges of the screen while floating up, as her vision fails.")]
+    public bool useVisionVignette = true;
+    [Tooltip("How much is darkened at the start (lower = barely visible edges).")]
+    [Range(0.3f, 1.5f)] public float vignetteStart = 0.6f;
+    [Tooltip("How far it has closed in by the final blink (higher = only a small circle left in the middle).")]
+    [Range(0.8f, 3f)] public float vignetteEnd = 2.2f;
+    [Tooltip("Seconds for the vignette to close in. 0 = match the whole eyelid blink sequence.")]
+    public float vignetteDuration = 0f;
+    [Tooltip("How much it gently throbs while closing in (0 = steady).")]
+    [Range(0f, 0.3f)] public float vignettePulse = 0.08f;
+    [Tooltip("Throbs per second.")]
+    public float vignettePulseSpeed = 0.8f;
+    public Color vignetteColor = Color.black;
+
     [Header("After")]
     [Tooltip("Give the player their controls back once they reach the surface.")]
     public bool restoreControlAtEnd = false;
@@ -103,6 +118,7 @@ public class LevelFourAscent : MonoBehaviour
     RectTransform topLid;
     RectTransform bottomLid;
     GameObject overlayRoot;
+    RawImage vignette;
 
     void Reset()
     {
@@ -210,6 +226,8 @@ public class LevelFourAscent : MonoBehaviour
         // the eyelid blinks run alongside the rise
         if (useDeathBlinks)
             StartCoroutine(DeathBlinks());
+        if (useVisionVignette)
+            StartCoroutine(VisionFade());
 
         float surfaceY = waterSurface != null ? waterSurface.position.y : fallbackWaterY;
         float targetY = surfaceY - Mathf.Abs(stopBelowSurface);
@@ -279,6 +297,83 @@ public class LevelFourAscent : MonoBehaviour
         onBlackout?.Invoke();
     }
 
+    // ---------- VISION FADING ----------
+    // A black vignette closes in from the edges over the whole float-up, throbbing gently.
+    IEnumerator VisionFade()
+    {
+        BuildEyelids();
+        if (vignette == null) yield break;
+
+        float duration = vignetteDuration > 0f ? vignetteDuration : BlinkSequenceLength();
+        float t = 0f;
+        while (true)
+        {
+            t += Time.deltaTime;
+            float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / Mathf.Max(0.1f, duration)));
+            // the throb gets a little stronger as she weakens
+            float pulse = Mathf.Sin(t * vignettePulseSpeed * Mathf.PI * 2f) * vignettePulse * (0.3f + 0.7f * k);
+            SetVignette(Mathf.Lerp(vignetteStart, vignetteEnd, k) + pulse, Mathf.Clamp01(t / 1.5f));
+            yield return null;
+        }
+    }
+
+    float BlinkSequenceLength()
+    {
+        return blinkStartDelay + firstCloseTime + firstHoldClosed + slowOpenTime + openHold
+             + secondCloseTime + secondHoldClosed + lastOpenTime + lastOpenHold + finalCloseTime;
+    }
+
+    /// <summary>size: how far the dark has closed in (bigger = smaller clear circle). fadeIn: 0-1 overall opacity.</summary>
+    void SetVignette(float size, float fadeIn)
+    {
+        if (vignette == null) return;
+        // Zooming the texture's UVs out shows more of its dark outer edge (it clamps to solid black).
+        size = Mathf.Max(0.1f, size);
+        vignette.uvRect = new Rect(0.5f - size * 0.5f, 0.5f - size * 0.5f, size, size);
+        Color c = vignetteColor;
+        c.a = fadeIn;
+        vignette.color = c;
+    }
+
+    RawImage CreateVignette(Transform parent)
+    {
+        GameObject go = new GameObject("VisionVignette");
+        go.transform.SetParent(parent, false);
+        RawImage img = go.AddComponent<RawImage>();
+        img.raycastTarget = false;
+
+        // Clear in the middle, soft fade, solid at the edges. Clamped, so zooming out = more black.
+        const int size = 256;
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float u = (x + 0.5f) / size - 0.5f;
+                float v = (y + 0.5f) / size - 0.5f;
+                float d = Mathf.Sqrt(u * u + v * v);          // 0 centre, 0.5 edge
+                float a = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.18f, 0.48f, d));
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+            }
+        }
+        // make the very border fully solid so clamping gives pure black beyond it
+        for (int i = 0; i < size; i++)
+        {
+            tex.SetPixel(i, 0, Color.white); tex.SetPixel(i, size - 1, Color.white);
+            tex.SetPixel(0, i, Color.white); tex.SetPixel(size - 1, i, Color.white);
+        }
+        tex.Apply();
+        img.texture = tex;
+
+        RectTransform rt = img.rectTransform;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+        return img;
+    }
+
     IEnumerator MoveLids(float from, float to, float duration)
     {
         float t = 0f;
@@ -319,8 +414,16 @@ public class LevelFourAscent : MonoBehaviour
         canvas.sortingOrder = 999; // above everything else
         overlayRoot.AddComponent<CanvasScaler>();
 
+        // the vignette goes first so the eyelids close over it
+        if (useVisionVignette)
+        {
+            vignette = CreateVignette(overlayRoot.transform);
+            SetVignette(vignetteStart, 0f);
+        }
+
         topLid = CreateLid("TopLid", overlayRoot.transform, true);
         bottomLid = CreateLid("BottomLid", overlayRoot.transform, false);
+        SetClosure(0f); // eyes open (lids off screen) until the blinks start
     }
 
     RectTransform CreateLid(string lidName, Transform parent, bool isTop)
@@ -364,6 +467,7 @@ public class LevelFourAscent : MonoBehaviour
         if (overlayRoot != null) Destroy(overlayRoot);
         overlayRoot = null;
         topLid = bottomLid = null;
+        vignette = null;
     }
 
     // The player's controller normally sets the light from the potentiometer. It is switched off

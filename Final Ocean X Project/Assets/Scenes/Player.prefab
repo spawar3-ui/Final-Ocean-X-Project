@@ -30,7 +30,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4244749092398903874}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -2.0134501, y: 0.3884697, z: -3.8319602}
   m_LocalScale: {x: 0.88586915, y: 0.88586915, z: 0.88586915}
   m_ConstrainProportionsScale: 0
@@ -81,6 +81,8 @@ MonoBehaviour:
   eatRange: 2.5
   viewAngle: 60
   requireFacing: 0
+  minFishPerBite: 2
+  maxFishPerBite: 3
   fishEaten: 0
 --- !u!54 &4186656175244293102
 Rigidbody:
@@ -150,7 +152,7 @@ MonoBehaviour:
   lightColor: {r: 0.3, g: 0.9, b: 0.9, a: 1}
   bacteriaStep: 0.5
   coralStep: 0.5
-  maxIntensity: 67.9
+  maxIntensity: 1000000
   easeSpeed: 3
   fadeOutSpeed: 0.6
   lightOrb: {fileID: 0}
@@ -462,7 +464,7 @@ Transform:
   m_GameObject: {fileID: 9067956260085636128}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.018936845, z: -0, w: 0.9998207}
-  m_LocalPosition: {x: 0.061166964, y: 0.30599993, z: 0.57773036}
+  m_LocalPosition: {x: 0.061166964, y: 0.5, z: 0.57773036}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -480,7 +482,7 @@ Light:
   m_Type: 2
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_Intensity: 21618.812
-  m_Range: 10
+  m_Range: 30
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -530,7 +532,7 @@ Light:
   m_ForceVisible: 0
   m_ShadowRadius: 0
   m_ShadowAngle: 0
-  m_LightUnit: 4
+  m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
 --- !u!114 &4924433302058017775
