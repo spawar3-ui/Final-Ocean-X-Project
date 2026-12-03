@@ -66,6 +66,16 @@ public class FishSpineAnimator : MonoBehaviour
     /// <summary>The fish's current speed in m/s (handy for other scripts).</summary>
     public float Speed => speed;
 
+    /// <summary>
+    /// 0-1, set by other scripts to make the fish wiggle as if swimming harder even when it isn't moving
+    /// much (e.g. the male anglerfish while he's blinking and waiting).
+    /// </summary>
+    public float ExtraActivity { get; set; }
+
+    [Header("Model Setup (three dots menu > Align Model)")]
+    [Tooltip("Tick if 'Align Model' points the tail forward instead of the head, then run it again.")]
+    public bool flipModelDirection = false;
+
     void Awake()
     {
         rb = GetComponent<Rigidbody>();
@@ -116,9 +126,9 @@ public class FishSpineAnimator : MonoBehaviour
         bend = Mathf.Clamp(bend + bendVel * dt, -maxTurnBend * 1.3f, maxTurnBend * 1.3f);
 
         // --- Swim wave ---
-        float k = Mathf.Clamp01(speed / Mathf.Max(0.01f, referenceSpeed));
+        float k = Mathf.Clamp01(speed / Mathf.Max(0.01f, referenceSpeed) + ExtraActivity);
         float amplitude = Mathf.Lerp(idleAmplitude, swimAmplitude, k);
-        float frequency = Mathf.Min(idleFrequency + frequencyPerSpeed * speed, maxFrequency);
+        float frequency = Mathf.Min(idleFrequency + frequencyPerSpeed * (speed + ExtraActivity * referenceSpeed), maxFrequency);
         phase += frequency * Mathf.PI * 2f * dt;
         if (phase > 1000f) phase -= Mathf.PI * 2f * 100f;
 
@@ -191,6 +201,104 @@ public class FishSpineAnimator : MonoBehaviour
 
         tailBones = chains[0].ToArray();
         headBones = chains.Count > 1 ? chains[chains.Count - 1].ToArray() : new Transform[0];
+    }
+
+    // ---------- One-click model setup ----------
+
+    /// <summary>
+    /// Turns and centres the model child so its head points along this object's blue (Z) arrow.
+    /// Head = tip of the shorter bone chain, tail = tip of the longer one (tick Flip Model Direction if wrong).
+    /// </summary>
+    [ContextMenu("Align Model")]
+    void AlignModel()
+    {
+        SkinnedMeshRenderer smr = GetComponentInChildren<SkinnedMeshRenderer>();
+        if (smr == null || smr.transform == transform)
+        {
+            Debug.LogWarning("Align Model: put the rigged model INSIDE this object (as a child) first.", this);
+            return;
+        }
+        Transform model = smr.transform;
+        while (model.parent != transform) model = model.parent;
+
+#if UNITY_EDITOR
+        UnityEditor.Undo.RecordObject(transform, "Align Model");
+        UnityEditor.Undo.RecordObject(model, "Align Model");
+#endif
+        transform.rotation = Quaternion.identity;
+
+        if (!BoneTips(smr, out Vector3 head, out Vector3 tail))
+        {
+            Bounds b = smr.bounds;
+            Vector3 e = b.extents;
+            Vector3 axisDir = e.x >= e.y && e.x >= e.z ? Vector3.right : (e.y >= e.z ? Vector3.up : Vector3.forward);
+            head = b.center + Vector3.Scale(axisDir, e);
+            tail = b.center - Vector3.Scale(axisDir, e);
+        }
+        if (flipModelDirection) { Vector3 t = head; head = tail; tail = t; }
+
+        model.rotation = Quaternion.FromToRotation(head - tail, transform.forward) * model.rotation;
+        model.position += transform.position - smr.bounds.center;
+        Debug.Log("Align Model: done. The head points along the blue arrow. Use 'Roll Model 90' if it's on its side.", this);
+    }
+
+    [ContextMenu("Roll Model 90")]
+    void RollModel()
+    {
+        SkinnedMeshRenderer smr = GetComponentInChildren<SkinnedMeshRenderer>();
+        if (smr == null || smr.transform == transform) return;
+        Transform model = smr.transform;
+        while (model.parent != transform) model = model.parent;
+#if UNITY_EDITOR
+        UnityEditor.Undo.RecordObject(model, "Roll Model");
+#endif
+        model.RotateAround(transform.position, transform.forward, 90f);
+        model.position += transform.position - smr.bounds.center;
+    }
+
+    static bool BoneTips(SkinnedMeshRenderer smr, out Vector3 head, out Vector3 tail)
+    {
+        head = tail = Vector3.zero;
+        if (smr.bones == null || smr.bones.Length == 0) return false;
+
+        var skin = new HashSet<Transform>();
+        foreach (Transform b in smr.bones) if (b != null) skin.Add(b);
+
+        var chains = new List<List<Transform>>();
+        foreach (Transform b in skin)
+        {
+            if (b.parent != null && skin.Contains(b.parent)) continue;
+            var chain = new List<Transform>();
+            for (Transform cur = b; cur != null; )
+            {
+                chain.Add(cur);
+                Transform next = null;
+                foreach (Transform c in cur) if (skin.Contains(c)) { next = c; break; }
+                cur = next;
+            }
+            chains.Add(chain);
+        }
+
+        if (chains.Count >= 2)
+        {
+            chains.Sort((a, b) => a.Count.CompareTo(b.Count));
+            head = ChainTip(chains[0]);
+            tail = ChainTip(chains[chains.Count - 1]);
+            return true;
+        }
+        if (chains.Count == 1 && chains[0].Count > 1)
+        {
+            head = chains[0][0].position;
+            tail = ChainTip(chains[0]);
+            return true;
+        }
+        return false;
+    }
+
+    static Vector3 ChainTip(List<Transform> chain)
+    {
+        Transform last = chain[chain.Count - 1];
+        return last.childCount > 0 ? last.GetChild(0).position : last.position;
     }
 
     float TipForward(List<Transform> chain)

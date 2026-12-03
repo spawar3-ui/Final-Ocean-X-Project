@@ -36,11 +36,18 @@ public class FishWiggle : MonoBehaviour
     float swimAmount;                       // 0 = idle, 1 = full speed
     Vector3 axis, roll;
 
+    // When the wiggled body is the same object a movement script steers (e.g. EdibleFish),
+    // the wiggle is layered on top of its current facing instead of resetting it to the spawn direction.
+    bool layerOnTop;
+    bool hasWritten;
+    Quaternion lastBase, lastWritten;
+
     void Start()
     {
         if (body == null && spineBones.Length == 0) body = transform;
 
         if (body != null) bodyBaseRot = body.localRotation;
+        layerOnTop = body == transform;
 
         boneBaseRots = new Quaternion[spineBones.Length];
         for (int i = 0; i < spineBones.Length; i++)
@@ -74,9 +81,23 @@ public class FishWiggle : MonoBehaviour
         {
             float yaw = Mathf.Sin(phase) * bodyAngle * amp;
             float r = Mathf.Cos(phase) * rollAmount * amp;
-            body.localRotation = bodyBaseRot
-                                 * Quaternion.AngleAxis(yaw, axis)
-                                 * Quaternion.AngleAxis(r, roll);
+            Quaternion wiggle = Quaternion.AngleAxis(yaw, axis) * Quaternion.AngleAxis(r, roll);
+
+            if (layerOnTop)
+            {
+                // If nothing changed the rotation since our last write, our old wiggle is still on it:
+                // start from the clean facing we used then. Otherwise the movement script has set a
+                // new facing this frame, so wiggle on top of that.
+                Quaternion current = body.localRotation;
+                Quaternion baseRot = hasWritten && current == lastWritten ? lastBase : current;
+                lastBase = baseRot;
+                lastWritten = body.localRotation = baseRot * wiggle;
+                hasWritten = true;
+            }
+            else
+            {
+                body.localRotation = bodyBaseRot * wiggle;
+            }
         }
 
         // travelling wave down the spine (head barely moves, tail moves most)

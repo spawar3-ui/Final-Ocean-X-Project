@@ -124,6 +124,12 @@ public class MaleAnglerfishAttraction : MonoBehaviour
     public AudioClip heartbeatSound;
     [Range(0f, 1f)] public float soundVolume = 0.8f;
 
+    [Header("Reveal After The Reply")]
+    [Tooltip("Hidden at the start, shown once the player has blinked back. Leave empty to find them by the names below.")]
+    public GameObject[] revealAfterReply;
+    [Tooltip("Used only if 'Reveal After Reply' is empty.")]
+    public string[] revealNames = { "Particle Guid", "final Cave", "Scene chnage trigger" };
+
     [Header("Events")]
     public UnityEvent onTriggered;
     [Tooltip("Runs when the player has copied his blinks.")]
@@ -151,6 +157,7 @@ public class MaleAnglerfishAttraction : MonoBehaviour
     bool needsOffFirst;  // player's light was already on when their turn started
     float lastBlinkTime;
     float testLight;
+    FishSpineAnimator spine;   // optional: makes a rigged male wiggle like a fish
     float lightCandela;
     float bodyRadius = 0.5f;
     Material[] bodyMaterials = new Material[0];
@@ -181,12 +188,15 @@ public class MaleAnglerfishAttraction : MonoBehaviour
         audioSource.playOnAwake = false;
         audioSource.spatialBlend = 0f;
 
+        HideRevealObjects();
+
         if (male == null)
         {
             Debug.LogWarning("MaleAnglerfishAttraction: drag the male anglerfish into 'Male'.", this);
             return;
         }
         if (lureTip == null) lureTip = male;
+        spine = male.GetComponentInChildren<FishSpineAnimator>(true);
         MeasureBody();
         if (hideUntilTriggered) male.gameObject.SetActive(false);
         SetUpLight();
@@ -267,6 +277,16 @@ public class MaleAnglerfishAttraction : MonoBehaviour
         }
 
         if (phase <= Phase.Matched) FacePlayer(dt);
+
+        // A rigged male keeps wiggling like a fish even while he hovers to blink and wait.
+        if (spine != null)
+        {
+            float activity = phase == Phase.Blinking ? 0.6f
+                           : phase == Phase.PlayerTurn ? 0.35f
+                           : phase == Phase.Approaching || phase == Phase.Matched ? 0.2f
+                           : 0f;
+            spine.ExtraActivity = Mathf.MoveTowards(spine.ExtraActivity, activity, dt * 2f);
+        }
         UpdateGlow();
     }
 
@@ -298,6 +318,25 @@ public class MaleAnglerfishAttraction : MonoBehaviour
             lastBlinkTime = Time.time;
             SetPhase(Phase.PlayerTurn);
         }
+    }
+
+    // ---------- Hidden until the reply ----------
+
+    /// <summary>Hides the guide trail, cave and scene change until the player has replied, so they can't leave early.</summary>
+    void HideRevealObjects()
+    {
+        if (revealAfterReply == null || revealAfterReply.Length == 0)
+        {
+            var found = new System.Collections.Generic.List<GameObject>();
+            foreach (string n in revealNames)
+            {
+                GameObject g = GameObject.Find(n);
+                if (g != null) found.Add(g);
+                else Debug.LogWarning($"MaleAnglerfishAttraction: couldn't find an object named '{n}' to hide.", this);
+            }
+            revealAfterReply = found.ToArray();
+        }
+        foreach (GameObject g in revealAfterReply) if (g != null) g.SetActive(false);
     }
 
     // ---------- Fusion ----------
@@ -465,6 +504,7 @@ public class MaleAnglerfishAttraction : MonoBehaviour
             if (playerBlinks >= blinkCount)
             {
                 SetPhase(Phase.Matched);
+                foreach (GameObject g in revealAfterReply) if (g != null) g.SetActive(true);
                 onPatternMatched?.Invoke();
             }
         }
