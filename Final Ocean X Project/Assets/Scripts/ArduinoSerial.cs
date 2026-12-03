@@ -11,6 +11,9 @@ using UnityEngine;
 ///   J2:UP/DOWN/LEFT/RIGHT/CENTER      movement stick: up = forward, left/right = strafe
 ///   EAT                                joystick 2 click
 /// Replies "EATEN" immediately on every click so the hardware's plain LED blinks.
+/// NEW: sends "L:0-255" (the bacteria/coral light) whenever it changes, so the real RGB LED
+///      gets brighter with bacteria and dimmer with bleached coral, on top of the knob.
+///      Needs the oceanxfinalcode sketch on the ESP32.
 ///
 /// Put this on ONE GameObject in the scene (e.g. an empty called "ESP32", or the Player).
 /// Reading happens on a background thread so the game never freezes.
@@ -66,6 +69,10 @@ public class ArduinoSerial : MonoBehaviour
     int failedAttempts;
     float nextRebindTime;
     bool isDuplicate;
+
+    // NEW: the bacteria/coral light, sent to the ESP32's RGB LED
+    OceanLightController oceanLight;   // this level's light, found again after each level loads
+    int lastSentLight = -2;            // last L: value sent (-2 = nothing sent yet), so we only send when it changes
 
     /// <summary>The one ArduinoSerial that owns the port.</summary>
     static ArduinoSerial active;
@@ -202,6 +209,21 @@ public class ArduinoSerial : MonoBehaviour
         {
             nextRebindTime = Time.unscaledTime + 0.5f;
             PointPlayerHere();
+        }
+
+        // NEW: send the bacteria/coral light to the ESP32 so the real RGB LED follows it.
+        // L:0-255 in levels with bacteria/coral (LED = half knob + half game light),
+        // L:-1 in levels without them (LED = knob only, like before).
+        if (oceanLight == null) oceanLight = FindAnyObjectByType<OceanLightController>();
+        if (!connected) lastSentLight = -2; // resend after reconnecting
+        else if (oceanLight != null)
+        {
+            int level = oceanLight.HasBacteriaOrCoral ? Mathf.RoundToInt(oceanLight.GameBonus01 * 255f) : -1;
+            if (level != lastSentLight)
+            {
+                Send("L:" + level);
+                lastSentLight = level;
+            }
         }
 
         // Not connected (port was busy, or the cable was unplugged): keep trying.

@@ -43,6 +43,15 @@ public class SpeckAbsorber : MonoBehaviour
         if (total == 0) return;
 
         Vector3 target = specks.transform.InverseTransformPoint(player.transform.position + Vector3.up * 1.1f);
+
+        // The specks live in the cloud's own (local) space. When the bacteria prefab is scaled down
+        // (Level 1's are ~1/70 size), local distances are much bigger than real ones, so convert
+        // reach / fly speed / arrival distance from world metres into the cloud's local units.
+        float scale = Mathf.Max(specks.transform.lossyScale.x, 0.0001f);
+        float reachLocal = reach / scale;
+        float flyLocal = flySpeed / scale;
+        float arriveLocal = 0.1f / scale;
+
         bool canGrab = !finished && Time.time >= nextGrab;
         int grabbed = 0;
         float shrink = Mathf.Clamp01(1f - 4f * Time.deltaTime);
@@ -53,11 +62,11 @@ public class SpeckAbsorber : MonoBehaviour
             if (p.startLifetime < 1f) // in flight (Unity rounds lifetimes, so no exact compare)
             {
                 // fly into the player, shrinking on the way
-                p.position = Vector3.MoveTowards(p.position, target, flySpeed * Time.deltaTime);
+                p.position = Vector3.MoveTowards(p.position, target, flyLocal * Time.deltaTime);
                 p.startSize3D *= shrink;
-                if ((p.position - target).sqrMagnitude < 0.01f) p.remainingLifetime = 0f;
+                if ((p.position - target).sqrMagnitude < arriveLocal * arriveLocal) p.remainingLifetime = 0f;
             }
-            else if (finished || (canGrab && grabbed < specksPerGrab && (p.position - target).sqrMagnitude < reach * reach))
+            else if (finished || (canGrab && grabbed < specksPerGrab && (p.position - target).sqrMagnitude < reachLocal * reachLocal))
             {
                 p.startLifetime = InFlight;
                 p.remainingLifetime = InFlight;
