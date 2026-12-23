@@ -43,7 +43,9 @@ In this game you **are** the anglerfish. You rise through four ocean levels, fro
 
 ### Level 1: The Hunt
 <!-- 🎬 Drag a Level 1 clip here -->
-https://github.com/user-attachments/assets/REPLACE-WITH-LEVEL-1-VIDEO
+
+
+https://github.com/user-attachments/assets/02c96974-db73-495d-8b57-ba03d9b2af88
 
 An anglerfish hunts by dangling a glowing lure in the dark and waiting for prey to swim close. You do the same thing with the controller's **potentiometer**, which controls the anglerfish's point light in the game and the LED on the controller.
 
@@ -82,7 +84,10 @@ Sharks can sense the weak electrical signals that other animals give off as they
 
 ### Level 4: The Surface
 <!-- 🎬 Drag a Level 4 clip here -->
-https://github.com/user-attachments/assets/REPLACE-WITH-LEVEL-4-VIDEO
+
+
+https://github.com/user-attachments/assets/e2e7ef81-fc25-456e-ad46-7dfbeb06ceb3
+
 
 The anglerfish has reached water that is too shallow and too warm for it. It stumbles, tips backward and drifts helplessly up toward the surface while its vision fades to black. *"As an anglerfish, you can not be this up high."* The anglerfish dies.
 
