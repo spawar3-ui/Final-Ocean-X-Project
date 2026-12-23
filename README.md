@@ -56,7 +56,10 @@ An anglerfish hunts by dangling a glowing lure in the dark and waiting for prey 
 
 ### Level 2: Light as Communication
 <!-- 🎬 Drag a Level 2 clip here -->
-https://github.com/user-attachments/assets/98d69853-fd0c-4857-a181-4a26b2b3c7cd
+
+
+https://github.com/user-attachments/assets/b5c3f45d-5cf0-47f1-9358-e3cdf89e15b0
+
 
 Deep-sea animals use light to communicate. In this level a **male anglerfish** swims up to you and **flashes his light twice**. You answer by copying the pattern with the potentiometer: turning it up and back down counts as one flash.
 
@@ -66,7 +69,9 @@ Once you get the pattern right, he swims a full circle around you and **fuses on
 
 ### Level 3: Escaping the Sharks
 <!-- 🎬 Drag a Level 3 clip here -->
-https://github.com/user-attachments/assets/REPLACE-WITH-LEVEL-3-VIDEO
+https://github.com/user-attachments/assets/b7c63413-f339-4127-935e-7fed5b307e33
+
+
 
 Sharks can sense the weak electrical signals that other animals give off as they move. This sense is called **electroreception**. To get through this level you follow a **glowing spark guide** past a group of circling sharks, and you have to **move slowly**.
 
