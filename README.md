@@ -101,7 +101,7 @@ The water gets **warmer with every level**. This is the message of the game: as 
 <!-- 📷 Add photos of the controller (Blender model, 3D print, wiring, finished build), e.g.:
      <img src="media/controller.jpg" width="400"> -->
 <!-- 🎬 Optional: drag a clip showing the knob dimming the LED and the in-game light together -->
-https://github.com/user-attachments/assets/REPLACE-WITH-CONTROLLER-VIDEO
+<img width="578" height="451" alt="Controller Design" src="https://github.com/user-attachments/assets/cc37c9c2-d7c6-4e38-9e6f-dfd2e7687449" />
 
 We built the controller from scratch instead of using a keyboard or gamepad, so that playing feels like being an anglerfish.
 
