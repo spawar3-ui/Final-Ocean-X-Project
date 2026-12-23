@@ -1,6 +1,4 @@
 
-
-
 # Final Ocean X Project: The Anglerfish's Journey
 
 A first-person Unity game where **you play as an anglerfish** swimming from the deepest part of the ocean up to the surface. You play it with a **custom-built controller**: an ESP32 board in a case we designed in Blender and 3D printed. Its potentiometer dims and brightens a real LED on the controller and your anglerfish's light in the game together.
@@ -58,7 +56,7 @@ An anglerfish hunts by dangling a glowing lure in the dark and waiting for prey 
 
 ### Level 2: Light as Communication
 <!-- 🎬 Drag a Level 2 clip here -->
-https://github.com/user-attachments/assets/REPLACE-WITH-LEVEL-2-VIDEO
+https://github.com/user-attachments/assets/98d69853-fd0c-4857-a181-4a26b2b3c7cd
 
 Deep-sea animals use light to communicate. In this level a **male anglerfish** swims up to you and **flashes his light twice**. You answer by copying the pattern with the potentiometer: turning it up and back down counts as one flash.
 
