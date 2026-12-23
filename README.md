@@ -1,3 +1,6 @@
+
+
+
 # Final Ocean X Project: The Anglerfish's Journey
 
 A first-person Unity game where **you play as an anglerfish** swimming from the deepest part of the ocean up to the surface. You play it with a **custom-built controller**: an ESP32 board in a case we designed in Blender and 3D printed. Its potentiometer dims and brightens a real LED on the controller and your anglerfish's light in the game together.
@@ -8,7 +11,7 @@ The game follows an anglerfish's life cycle (hunting, finding a mate, escaping p
      Easiest way: edit this README on github.com, drag your .mp4 (under 10 MB) onto the line below,
      and GitHub will turn it into an embedded video player. Delete this comment afterward. -->
 
-https://github.com/user-attachments/assets/REPLACE-WITH-TRAILER-VIDEO
+https://github.com/user-attachments/assets/6cda1477-79fd-4069-bfe4-38c0e0411aae
 
 ---
 
